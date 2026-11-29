@@ -1,0 +1,27 @@
+# Version de Apache instalada en el laboratorio de referencia.
+#
+# POR QUE SE ANOTA ESTO, que parece burocracia y no lo es: es el primer dato
+# del entorno que el proyecto guarda, y es el primer sitio donde hay que mirar
+# el dia que el servidor se comporte de forma distinta de lo que dice el
+# manual. Un servidor que no hace lo que el manual supone casi siempre esta en
+# otra version.
+#
+# HAY QUE VOLVER A MIRARLO cada vez que se imparta el curso: el razonamiento no
+# caduca, los numeros si.
+
+fecha de la anotacion:        28/10/2026
+distribucion del curso:       Ubuntu Server 26.04 (resolute)
+version instalada:            2.4.66-2ubuntu2.6
+version estable del proyecto: 2.4.69
+
+# POR QUE NO COINCIDEN, y por que no hay que hacer nada:
+#
+# La distribucion no reempaqueta cada version nueva que publica el proyecto.
+# Congela una, la prueba con el resto del sistema y la mantiene durante los
+# anos que dura esa version de la distribucion. Cuando aparece un fallo de
+# seguridad, toma la correccion y la aplica sobre la version congelada sin
+# cambiarle el numero principal. El .6 del final es la pista: SEIS veces ha
+# publicado Ubuntu una correccion sobre esa misma version del proyecto.
+#
+# Asi que el numero va por detras SIN estar desactualizado. Lo que si deja
+# desactualizada una maquina es no actualizarla, que es otra cosa.

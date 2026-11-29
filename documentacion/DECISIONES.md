@@ -1,0 +1,362 @@
+# Registro de decisiones
+
+Cada decisión con el problema que la provocó, lo que se eligió, lo que se
+descartó y por qué. **Las decisiones no se borran ni se reescriben**: si una se
+cambia, se añade otra abajo que la sustituye y se dice cuál era.
+
+Las que llevan fecha es porque se midió algo ese día. Las demás se tomaron
+construyendo el proyecto, entre octubre y noviembre de 2026.
+
+---
+
+## El proyecto entero
+
+### 1. Se guardan las órdenes, no sólo la configuración
+
+**El problema.** Guardando los ficheros de configuración, al reconstruir la
+máquina falta la mitad del estado: el paquete instalado, el servicio habilitado,
+el certificado, los dueños de las carpetas. Nada de eso está escrito en la
+configuración de Apache.
+
+**Lo que se hizo.** Un guion que produce ese estado, guardado junto a la
+configuración.
+
+**Lo que se descartó.** Un documento con la lista de órdenes a ejecutar. Se
+descartó porque un documento no se puede ejecutar ni comprobar, y porque nadie
+lo mantiene al día.
+
+### 2. Se puede volver a pasar sin romper nada
+
+**El problema.** Un guion de puesta en marcha que sólo se puede ejecutar una vez
+no sirve de red de seguridad, que es justo para lo que está.
+
+**Lo que se hizo.** Cada paso comprueba si ya está hecho y lo dice. Pasarlo dos
+veces sobre un nodo preparado no cambia nada y no da ningún error.
+
+**El coste, aceptado.** Cada función es más larga de lo que sería sin eso, y
+varias tienen un `if` cuya única razón de ser es la segunda pasada.
+
+### 3. Intérprete de órdenes, no un gestor de configuración
+
+**El problema.** Esto es exactamente lo que resuelven las herramientas de
+gestión de configuración, y mejor.
+
+**Lo que se hizo.** Dejarlo en bash y en órdenes del sistema.
+
+**Por qué.** Con un gestor de configuración, lo que se aprende y lo que se lee
+es la herramienta. Aquí importa ver qué hace cada orden sobre el sistema. Y esto
+corre con lo que cualquier Linux ya tiene puesto.
+
+**Dónde deja de valer esta decisión**, que conviene decirlo: en cuanto haya que
+mantener más de unas pocas máquinas. Entonces lo correcto es el gestor.
+
+### 4. Repartido en diez módulos — 06/11/2026
+
+**El problema.** Un solo fichero de 641 líneas, en el que no se encuentra lo que
+se busca. Y algo medible: la función que escribe los avisos estaba **copiada
+cuatro veces**, una en cada guion del proyecto.
+
+**Lo que se hizo.** Diez módulos en `biblioteca/`, uno por ámbito, y un punto de
+entrada que sólo los carga y ordena los pasos: 40 líneas de código.
+
+**Lo que se descartó.** Prefijos de espacio de nombres en las funciones, al
+estilo `configuracion::instala`. Bash los admite, pero con una veintena de
+funciones de nombre ya descriptivo no aportan y restan legibilidad.
+
+**El coste, aceptado.** Deja de ser un fichero suelto que se copia y se ejecuta.
+No estorba porque el guion de réplica ya copiaba carpetas enteras.
+
+### 5. Los avisos admiten dos salidas — 06/11/2026
+
+**El problema.** Al juntar las cuatro copias de la función de avisos se vio que
+**no eran iguales**: tres escribían en la salida normal y una en la de errores,
+a propósito, porque su salida normal es el resultado que se encauza a un
+fichero.
+
+**Lo que se hizo.** El módulo respeta una variable que dice por dónde salen los
+avisos, y el guion que compara módulos la pone a la salida de errores antes de
+cargarlo.
+
+**Lo que se descartó.** Unificarlas en la salida normal, que era lo cómodo:
+habría roto el único de los cuatro guiones que lo tenía bien pensado.
+
+### 6. El módulo de las extensiones no se llama «módulos» — 06/11/2026
+
+**El problema.** Los ficheros de `biblioteca/` son módulos del proyecto, y lo
+que gestiona uno de ellos son módulos de Apache. Dos cosas distintas con el
+mismo nombre en la misma carpeta.
+
+**Lo que se hizo.** El fichero se llama `extensiones.sh`, y en los mensajes se
+les sigue llamando módulos, que es como los nombra Apache.
+
+---
+
+## La máquina
+
+### 7. La distribución se averigua por el gestor de paquetes
+
+**El problema.** Las rutas de Apache cambian con la distribución, y un guion
+atado a la suya sirve donde se escribió y en ningún otro sitio.
+
+**Lo que se hizo.** Se pregunta si existe `apt-get` o `dnf`.
+
+**Lo que se descartó, y es el detalle que importa.** Mirar si existe
+`/etc/apache2` o `/etc/httpd`, que parece equivalente. No lo es: esa carpeta la
+crea el paquete, así que en un nodo recién montado —el estado en el que está la
+primera vez que se pasa el guion— no existe ninguna de las dos, y el guion
+abortaría antes de llegar a instalar Apache, que es una de las cosas que hace.
+El gestor de paquetes está en la máquina desde que se instaló el sistema.
+
+### 8. No se fija la versión de Apache
+
+**El problema.** La versión de la distribución va por detrás de la que publica
+el proyecto Apache.
+
+**Lo que se hizo.** Se instala la que trae la distribución, y el número se anota
+en `observaciones/version-anotada.txt` para compararlo.
+
+**Por qué.** La distribución congela una versión, la prueba con el resto del
+sistema y le aplica las correcciones de seguridad sin cambiarle el número. Va
+por detrás **sin estar desactualizada**. Lo que deja desactualizada una máquina
+es no actualizarla, que es otra cosa.
+
+### 9. Las carpetas de trabajo van colgadas del nombre del nodo
+
+**El problema.** Una de las vías de montar el laboratorio es tener los dos nodos
+en la misma máquina.
+
+**Lo que se hizo.** `/opt/laboratorio/<nodo>/`.
+
+**Por qué.** Con una ruta fija, esa vía dejaría a los dos nodos compartiendo
+carpeta sin que nadie se enterara.
+
+### 10. El fichero de equivalencias del sistema no se escribe
+
+**El problema.** El laboratorio necesita que los nombres se resuelvan, y eso se
+escribe en un fichero del sistema.
+
+**Lo que se hizo.** El proyecto **recuerda** lo que hay que escribir y lo
+escribe la persona.
+
+**Por qué.** Ese fichero es de la máquina, no del proyecto, y un guion que lo
+modifique por su cuenta puede romper la red de quien lo ejecuta.
+
+---
+
+## La configuración
+
+### 11. Lo propio va en un fichero propio
+
+**El problema.** Lo cómodo es editar el fichero principal de la distribución.
+
+**Lo que se hizo.** Un fichero propio en la carpeta de disponibles, activado con
+la orden de la distribución, que crea el enlace en la de activos. El fichero
+principal queda exactamente como vino del paquete.
+
+**Qué se gana.** Se puede comparar lo que hay con lo que vino, y retirar lo
+propio es una orden.
+
+### 12. La configuración de seguridad de la distribución se desactiva
+
+**El problema, medido.** La carpeta de configuraciones activas **se lee por
+orden alfabético**, así que `security.conf` va después de `intranet.conf` y pisa
+lo que éste escriba sobre lo mismo. Medido: con `security.conf` activado,
+`ServerTokens Prod` escrito en la configuración del proyecto **no cambia la
+cabecera**. Una medida de seguridad escrita en el sitio equivocado no es media
+medida: es ninguna.
+
+**Lo que se hizo.** Se desactiva, y sus **tres** decisiones se reescriben en la
+configuración propia.
+
+**Por qué tres y no dos.** Sólo queríamos cambiar dos. La tercera era una
+protección que ya estaba puesta y que se habría perdido por descuido.
+
+**Lo que se descartó.** Borrar el fichero. Desactivado se puede volver a activar
+con una orden, que es para lo que existe el par de carpetas.
+
+### 13. Los ficheros de sitio se copian, no se enlazan
+
+**Lo que se hizo.** El guion copia los ficheros a la carpeta de la máquina.
+
+**Por qué.** Lo que el servidor lee es la copia, así que se puede comparar con
+el original del proyecto y ver si alguien la cambió a mano.
+
+### 14. El número del nombre del fichero es parte del contenido
+
+**El problema.** La carpeta de sitios activos se lee por orden alfabético, y el
+primero que el servidor lee es el que se queda el papel de sitio por omisión.
+
+**Lo que se hizo.** El sitio por omisión del proyecto empieza por `000`, y el de
+la distribución se retira. Mientras ese esté activo, el del proyecto no manda:
+quien entre por la dirección de la máquina se lleva la página de bienvenida de
+la distribución. No da ningún error y no lo dice nadie.
+
+---
+
+## La seguridad
+
+### 15. El fichero de claves se crea vacío
+
+**Lo que se hizo.** El guion lo crea vacío, con sus permisos, y las claves se
+añaden a mano en la máquina.
+
+**Por qué.** Una contraseña metida en un guion acaba en el repositorio, y una
+contraseña que entra una vez en un repositorio está comprometida aunque se borre
+después, porque la historia la conserva. **Lo que se versiona es cómo construir
+el servidor, no sus secretos.**
+
+**Y va fuera de lo que el servidor publica**: dentro de la carpeta de un sitio se
+podría pedir por su dirección, y lo publicado sería la lista de usuarios con sus
+contraseñas cifradas.
+
+### 16. Los permisos se comprueban, y hay tres respuestas — 06/11/2026
+
+**El problema.** Si quien atiende peticiones puede escribir la configuración, un
+fallo en cualquier cosa que corra como el servidor se convierte en control del
+servidor entero. Y es la única medida que, cuando está mal, no da ningún
+síntoma: el servidor sirve igual.
+
+**Lo que se hizo.** La búsqueda la ejecuta el propio usuario del servidor, que es
+quien tiene que contestar la pregunta, y el guion **se detiene** si encuentra
+algo escribible.
+
+**El fallo que esto arrastró, y su corrección.** La búsqueda se lanzaba sin
+cambiar de directorio, así que arrancaba donde se hubiera llamado al guion. Si
+el usuario del servidor no podía atravesar ese directorio —la carpeta personal
+de quien administra, sin ir más lejos— la búsqueda abortaba antes de mirar nada,
+el error se perdía, el resultado salía vacío **y la función anunciaba «permisos
+correctos» sin haber comprobado ninguno.**
+
+Corregido en dos sitios: la búsqueda se lanza desde la raíz, y ahora hay **tres
+respuestas y no dos** —no puede escribir, sí puede, y no he podido
+comprobarlo—. Antes la tercera se contaba como la primera, que es la peor manera
+de equivocarse en una comprobación de seguridad.
+
+### 17. El certificado se genera en la máquina
+
+**Lo que se hizo.** Se genera allí, se le ponen los permisos y **se comprueba que
+se los ha puesto**.
+
+**Por qué tanto cuidado.** Quien tiene la clave privada no es que pueda leer el
+tráfico: **puede ser el servidor.**
+
+**Es de laboratorio y el navegador avisa.** En una máquina de verdad se pide a
+una autoridad. El aviso no es un fallo del montaje: es la parte que acredita
+quién eres haciendo su trabajo.
+
+---
+
+## Los registros y el rendimiento
+
+### 18. La rotación no se monta: se comprueba la que hay
+
+**El problema.** La distribución ya trae la rotación configurada, y montar el
+otro mecanismo encima **es peor que no montar ninguno**: uno mueve el fichero
+mientras el otro sigue escribiendo en él, el servidor no se entera, no da ningún
+error, y las trazas desaparecen en silencio.
+
+**Lo que se hizo.** Comprobar que la pieza que ya hay funciona, decirlo, y
+dejarla en paz. Es el único módulo del proyecto cuyo aporte consiste en no hacer
+nada.
+
+### 19. Una medición sola no dice nada — 04/11/2026
+
+**El problema, medido.** Tres medidas de la misma orden sobre la misma máquina
+sin cambiar nada se separaron un **siete por ciento**. Por debajo de ahí no se
+puede afirmar que un cambio haya hecho algo.
+
+**Lo que se hizo.** Las mediciones se repiten antes de concluir, y los números
+quedan en `observaciones/mediciones.txt` con la advertencia de que son de esa
+máquina y no sirven de objetivo para ninguna otra.
+
+**Y un aviso que cuesta caro olvidar.** Los ajustes del multiproceso **no los
+aplica una recarga en caliente**: hace falta reiniciar. Quien no lo sepa medirá
+dos veces el mismo servidor y concluirá que el cambio no sirve.
+
+---
+
+## El alcance
+
+### 20. El relevo entre balanceadores queda fuera
+
+**El problema.** El proyecto reparte carga entre dos nodos, pero el que reparte
+es uno solo: si cae, cae todo. Resolverlo necesita una pieza que no es Apache.
+
+**Lo que se hizo.** Dejarlo fuera del proyecto, documentado como lo que es: el
+siguiente paso, y de otra herramienta.
+
+**Por qué.** Entra una pieza nueva, dos máquinas más y una dirección que salta de
+una a otra. Es un proyecto propio, no el final de éste.
+
+---
+
+## Lo que se corrigió después
+
+### 21. La instalación también ramifica por familia — 07/11/2026
+
+**Completa la decisión 7, que se quedó a medias.** El proyecto averiguaba la
+distribución por el gestor de paquetes y ajustaba con ella las rutas, los
+nombres del paquete y del servicio y lo que hace cada módulo. Todos ramificaban
+menos uno: el que instala Apache, que preguntaba e instalaba con las órdenes de
+la familia Debian sin mirar en cuál estaba.
+
+**Lo que eso provocaba.** En una máquina de la familia Red Hat el proyecto
+reconocía bien la familia, resolvía todas las rutas y se estrellaba en el primer
+paso que hace algo, con un «apt-get: orden no encontrada» que no dice nada de la
+causa. El resto del proyecto estaba preparado para esa familia y no se llegaba
+nunca.
+
+**Lo que se hizo.** Tres cosas, en el módulo del servicio y en el del entorno:
+
+- La pregunta de si el paquete está instalado y la de qué versión hay pasaron a
+  ser funciones propias, `paquete_instalado` y `version_del_paquete`, cada una
+  con su rama por familia. Así quien las llama pregunta lo que quiere saber y no
+  se entera de la distribución, que es lo que ya hacía `usuario_del_servidor`.
+- El nombre del gestor se guarda en el módulo del entorno, `dnf` o `yum` según
+  cuál haya, porque dentro de la familia Red Hat hay dos y las dos entienden la
+  misma orden de instalar.
+- La instalación comprueba que el paquete ha quedado instalado. Que el gestor
+  falle ya detiene el guion por su cuenta; lo que esto cubre es el otro caso, el
+  de un gestor que termina bien sin haber instalado nada.
+
+**Y por el camino, un segundo fallo en la misma línea.** La pregunta era `dpkg
+--status`, que termina bien con un paquete **desinstalado que dejó atrás sus
+ficheros de configuración**: tiene ficha, y la ficha existe. Sobre una máquina
+así el guion anunciaba «ya instalado» de un Apache que no estaba, y seguía
+adelante. Ahora lo que decide es el estado que trae la ficha, no que la ficha
+exista.
+
+**Lo que está probado, y lo que no.** Los seis casos —las dos familias, un
+`yum` sin `dnf`, el paquete ya instalado, el que dejó su ficha y un gestor que
+termina bien sin instalar— están probados contra órdenes simuladas, y la versión
+anterior falla en los dos casos que esto corrige. **Lo que no hay es una máquina
+de la familia Red Hat donde pasarlo de verdad**, así que esa mitad del proyecto
+está razonada y probada en seco, no comprobada en su sitio.
+
+### 22. El banco de pruebas va en el repositorio — 08/11/2026
+
+**El problema.** La parte del proyecto que depende de la distribución sólo se
+puede comprobar en una máquina de cada familia, y de la familia Red Hat no hay
+ninguna. Sin una forma de probarla, cada cambio en esa rama se hace a ciegas y
+nadie se entera hasta que alguien la usa.
+
+**Lo que se hizo.** Un banco de siete casos en `pruebas/`, que arranca el
+proyecto con un PATH donde sólo están las órdenes falsas de una familia. El
+proyecto decide la familia por el gestor que encuentra, así que dándole un PATH
+preparado cree estar donde se le diga, y contesta como contestaría allí.
+
+**Lo que se descartó.** Montar una máquina virtual de cada familia para la
+prueba. Habría probado más, pero convierte en media hora de arranques lo que
+ahora tarda un segundo, y lo que hay que vigilar al tocar estos dos módulos es
+precisamente qué orden eligen, que es lo que el banco mira.
+
+**Y lo que sostiene que el banco sirva de algo.** Se ha pasado contra una copia
+del proyecto con la versión anterior de la función que instala Apache, y fallan
+seis de los siete casos. Un banco que sale verde contra el código roto no está
+probando nada, así que esa comprobación es parte de la receta y está escrita en
+`pruebas/LEEME.md`.
+
+**Lo que el banco sigue sin demostrar.** Que el proyecto funcione en una máquina
+de la familia Red Hat. Prueba que elige las órdenes correctas y que reacciona
+bien a lo que contestan; que esas órdenes hagan allí lo que aquí se simula es
+otra cosa, y está advertido en el `LEEME.md`.

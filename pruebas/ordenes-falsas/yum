@@ -1,0 +1,14 @@
+#!/bin/bash
+#
+# yum falso, para el banco de pruebas de las familias.
+#
+# EXISTE PARA PROBAR UNA SOLA COSA: que en una maquina de la familia Red Hat
+# sin el gestor moderno el proyecto reconozca el antiguo y lo use. Es el caso
+# de las versiones que siguen en produccion, y sin esta orden falsa no habria
+# forma de distinguirlo del otro.
+
+echo "    [yum falso: install]"
+if [[ "${FALSO_GESTOR_INSTALA:-si}" == "si" ]]; then
+	printf 'install ok installed' > "$FALSO_REGISTRO"
+fi
+exit 0

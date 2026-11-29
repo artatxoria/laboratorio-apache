@@ -1,0 +1,21 @@
+#!/bin/bash
+#
+# apt-get falso, para el banco de pruebas de las familias.
+#
+# Deja dicho por la salida que se le ha llamado, porque una de las cosas que el
+# banco comprueba es que NO se llame al gestor cuando el paquete ya esta.
+#
+# FALSO_GESTOR_INSTALA decide si la instalacion surte efecto. Con «no» termina
+# bien sin instalar nada, que es el caso raro que el proyecto tiene que
+# detectar en lugar de anunciar un nodo listo.
+
+if [[ "$1" == "update" ]]; then
+	echo "    [apt-get falso: refrescando la lista]"
+	exit 0
+fi
+
+echo "    [apt-get falso: install]"
+if [[ "${FALSO_GESTOR_INSTALA:-si}" == "si" ]]; then
+	printf 'install ok installed' > "$FALSO_REGISTRO"
+fi
+exit 0

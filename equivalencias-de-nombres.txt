@@ -1,0 +1,20 @@
+# Equivalencias entre nombres y direcciones del laboratorio.
+#
+# Esta es la lista completa del laboratorio. No va entera en todas partes:
+#
+#   - EN CADA NODO se anade la linea DEL OTRO nodo y las dos de los sitios.
+#     La suya propia no, porque el instalador ya la escribio en su fichero.
+#   - EN EL EQUIPO DESDE EL QUE SE ABRA EL NAVEGADOR, que puede ser un
+#     tercero, van las cuatro: ahi no hay ninguna escrita.
+#
+# Olvidar el tercero es el primer atasco del curso: sin el, no hay forma de
+# comprobar nada y todo parece no funcionar sin motivo.
+
+# --- Laboratorio del curso de Apache ---
+# Los dos nodos
+192.168.56.11   nodo-a
+192.168.56.12   nodo-b
+
+# Los dos sitios de la intranet, atendidos por nodo-a
+192.168.56.11   intranet.test
+192.168.56.11   docs.intranet.test

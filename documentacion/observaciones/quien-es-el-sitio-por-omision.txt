@@ -1,0 +1,93 @@
+# Quien contesta cuando no encaja ninguno, y como se averigua.
+#
+# ESTO NO ESTA AQUI PARA RECORDAR LA RESPUESTA, sino para dejar dicho COMO SE
+# AVERIGUA. La respuesta vale en esta maquina; saber averiguarla vale en
+# todas, incluida una que haya montado otro y en la que no te fies de nada.
+#
+# Y ES LA UNICA PARTE DE ESTE CAPITULO QUE NO SE CONFIGURA, SE HEREDA: el
+# sitio por omision no se declara en ninguna directiva. Sale de que es el
+# PRIMER FICHERO QUE EL SERVIDOR LEE, que sale del orden alfabetico de la
+# carpeta de sitios activos, que sale de como alguien decidio llamar a un
+# fichero. Un comportamiento del servidor que depende de un nombre de fichero
+# es facil de romper sin darse cuenta.
+
+# LAS CUATRO COMPROBACIONES, Y NINGUNA TOCA NADA -----------------------------
+
+1. ¿Que sitios tiene el servidor, y cual es el de omision?
+
+       sudo apachectl -S
+
+   Es la orden que resuelve la mitad de los problemas de sitios: dice que
+   sitios hay, en que direccion y puerto, DE QUE FICHERO Y LINEA sale cada uno
+   y, en la linea que empieza por «default server», cual es el de omision.
+
+   Lo que se lee en su salida:
+     · «*:80 is a NameVirtualHost»     varios sitios comparten ese puerto
+     · «default server <nombre>»       EL DE OMISION, con su fichero
+     · «port 80 namevhost <nombre>»    una linea por sitio
+     · «alias <nombre>»                indentada bajo su sitio: un ServerAlias
+
+   CON UN SOLO SITIO EN ESE PUERTO LA SALIDA TIENE OTRA FORMA: una linea sola,
+   sin «is a NameVirtualHost» y sin «default server». No es que falte nada: con
+   un solo sitio no hay nada que repartir.
+
+   Y DEBAJO DE LOS SITIOS SIGUE IMPRIMIENDO la configuracion general —el
+   ServerRoot, las dos lineas Main, los Mutex, el PidFile, el usuario y el
+   grupo—. Eso no son sitios: es de donde salen los valores que un sitio no
+   declara.
+
+2. ¿Por que es ese y no otro? El orden de la carpeta:
+
+       ls /etc/apache2/sites-enabled/
+
+   Se lee por orden alfabetico, y el primero gana. Por eso el sitio aburrido
+   se llama 000-omision.conf: el numero es lo UNICO que garantiza que ese
+   papel le toque a el.
+
+   Y ROBARLE EL PUESTO ES MAS FACIL DE LO QUE PARECE, sin querer y sin que
+   nadie avise. No hace falta un nombre raro: 000-aaa.conf ordena antes que
+   000-omision.conf porque «aaa» va antes que «omision», y 00-nuevo.conf
+   tambien, porque el guion ordena antes que el cero. Lo que NO le robaria el
+   puesto es un nombre como aaa-nuevo.conf: LAS LETRAS ORDENAN DESPUES DE LOS
+   DIGITOS, asi que ese se leeria el ultimo de todos.
+
+   Y EL PRIMER LADRON DEL PUESTO LO TRAE LA DISTRIBUCION: su sitio se llama
+   000-default.conf, y «default» va antes que «omision», asi que mientras
+   siga activado el sitio por omision es el suyo y no el del proyecto. Es lo
+   que retira el guion.
+
+3. ¿Que contesta de verdad al pedir por la direccion?
+
+       curl -s http://192.168.56.11/ | head -3
+
+   Se pide por la DIRECCION y no por un nombre, que es lo que no encaja con
+   ningun ServerName. Tiene que contestar el sitio aburrido. Si contesta la
+   intranet, el de omision no es el que creias.
+
+4. ¿Y que escucha la maquina? Esta no sobra:
+
+       sudo ss -lntp | grep apache2
+
+   APACHECTL -S NO ENCUENTRA UN PUERTO QUE ESCUCHA SIN SITIO DETRAS. Si de un
+   montaje de pruebas se quedo un Listen suelto, ese puerto contesta —y lo que
+   entrega es la pagina de bienvenida de la distribucion, desde /var/www/html—
+   y apachectl -S no dice una palabra de el. Esto es lo unico que lo ve.
+
+# LO QUE EL GUION DEL PROYECTO HACE CON ESTO --------------------------------
+#
+# prepara_los_sitios crea las tres carpetas de contenido y les deja una pagina
+# que se distinga, para que al probar se sepa cual ha contestado.
+#
+# retira_el_sitio_de_la_distribucion desactiva 000-default con la orden de la
+# distribucion, sin borrar el fichero: se queda en la carpeta de disponibles y
+# volver a activarlo es una orden. Mientras ese sitio siga activo, el de
+# omision del proyecto no es el primero que el servidor lee, asi que esta
+# funcion es la que hace que la decision del proyecto valga de verdad.
+#
+# instala_los_sitios copia los tres ficheros y los activa con la orden de la
+# distribucion. El numero con el que empieza cada uno viaja con el fichero, asi
+# que el sitio por omision queda decidido por el proyecto y no por el azar.
+#
+# Y VAN EN ESE ORDEN: primero el contenido, despues la configuracion que lo
+# publica. Al contrario, se activaria un sitio cuya carpeta no existe, el
+# servidor arrancaria igual y el fallo apareceria al pedir la pagina.

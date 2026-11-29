@@ -1,0 +1,21 @@
+# Lo que NUNCA entra en el repositorio del proyecto.
+#
+# POR QUE EXISTE ESTE FICHERO: a partir del capitulo del cifrado, el proyecto
+# tiene por primera vez algo que hay que custodiar. Un repositorio con una
+# clave privada dentro es una clave comprometida AUNQUE EL REPOSITORIO SEA
+# PRIVADO, AUNQUE LA CLAVE SEA DE PRUEBAS Y AUNQUE SE BORRE DESPUES, porque la
+# historia la conserva.
+#
+# Y ESTA REGLA NO PROTEGE DE NADA POR SI SOLA: lo que hace es que anadirla por
+# descuido deje de ser posible con un «git add .». Una norma que depende de que
+# alguien se acuerde se incumple el dia que hay prisa.
+#
+# LO QUE SE VERSIONA ES COMO CONSTRUIR EL SERVIDOR, NO SUS SECRETOS. La clave y
+# el certificado los genera el guion en cada maquina; el fichero de claves de
+# la zona privada lo crea vacio y los usuarios se anaden alli con htpasswd.
+
+*.key
+*.pem
+*.p12
+*.pfx
+claves-*

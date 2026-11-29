@@ -1,0 +1,27 @@
+# Donde escribe sus registros el servidor, y de donde sale esa ruta.
+#
+# ESTO NO ESTA AQUI PARA RECORDAR LA RUTA, sino para dejar dicho DE DONDE SALE.
+# La ruta de memoria vale en una maquina; saber sacarla vale en todas, incluida
+# una que haya montado otro.
+
+En la familia Debian, de las variables de entorno que lee el envoltorio:
+
+    $ grep LOG_DIR /etc/apache2/envvars
+    export APACHE_LOG_DIR=/var/log/apache2$SUFFIX
+
+    /var/log/apache2/access.log               una linea por peticion atendida
+    /var/log/apache2/error.log                lo que le pasa al servidor
+    /var/log/apache2/other_vhosts_access.log  el de reserva, para los
+                                              sitios sin registro propio
+
+En la familia Red Hat, recorriendo el arbol desde el fichero principal:
+
+    /var/log/httpd/access_log
+    /var/log/httpd/error_log
+
+# COMO SE ENCUENTRAN EN UNA MAQUINA CUALQUIERA, que es lo que de verdad hay que
+# saber hacer:
+#
+#   1. Averiguar la familia:  ls -d /etc/apache2 /etc/httpd 2>/dev/null
+#   2. Abrir el fichero principal y seguir sus inclusiones.
+#   3. Buscar donde se declara la carpeta de registros.

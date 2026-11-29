@@ -1,0 +1,13 @@
+#!/bin/bash
+#
+# dnf falso, para el banco de pruebas de las familias.
+#
+# NO REFRESCA NINGUNA LISTA, y eso es parte de lo que se prueba: en esta
+# familia el gestor consulta los repositorios en la misma orden, asi que el
+# proyecto no debe llamar a ningun paso previo.
+
+echo "    [dnf falso: install]"
+if [[ "${FALSO_GESTOR_INSTALA:-si}" == "si" ]]; then
+	printf 'install ok installed' > "$FALSO_REGISTRO"
+fi
+exit 0

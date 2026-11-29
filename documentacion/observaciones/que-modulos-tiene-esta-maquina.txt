@@ -1,0 +1,131 @@
+# De que es capaz este servidor, y como se averigua.
+#
+# ESTO NO ESTA AQUI PARA RECORDAR LA RESPUESTA, sino para dejar dicho COMO SE
+# AVERIGUA. La respuesta vale en esta maquina; saber averiguarla vale en todas,
+# y es LA PRIMERA PREGUNTA que se le hace a un servidor que administra otro.
+#
+# POR QUE ES LA PRIMERA: la lista de modulos es lo UNICO que dice de que es
+# capaz un servidor, y no esta en ningun otro sitio. La version no lo dice —dos
+# servidores de la misma version pueden no poder lo mismo— y la configuracion
+# tampoco: dice lo que se esta haciendo, no lo que se podria hacer.
+#
+# Y DE AHI SALE UN ATAJO QUE AHORRA TARDES ENTERAS: cuando algo funciona en una
+# maquina y no en otra, y la configuracion es la misma, NO SIGAS LEYENDO LA
+# CONFIGURACION. Compara las listas de modulos. La respuesta esta ahi casi
+# siempre, y se encuentra en treinta segundos.
+#
+# ESTE CAPITULO NO APORTA NADA AL SERVIDOR DEL PROYECTO, y es deliberado:
+# explica el mecanismo sobre el servidor tal como esta. Los modulos que el
+# proyecto necesita se eligen y se cargan en el capitulo siguiente. Asi que
+# NINGUNO DE LOS DOS FICHEROS DE ESTA UNIDAD LOS INSTALA EL GUION: son material
+# de consulta, no configuracion.
+
+Hay dos clases de modulo y la diferencia se decide al CONSTRUIR el servidor,
+no al configurarlo:
+
+    estatico    va dentro del propio programa. Esta siempre y no se puede
+                quitar; para cambiarlo hay que reconstruir el servidor.
+
+    dinamico    vive en un fichero aparte —un objeto compartido— y entra al
+                arrancar, si la configuracion lo pide. Se activa, se desactiva
+                y se recarga.
+
+Y HAY UNO QUE NO PODIA SER DE OTRA MANERA: mod_so, el que permite cargar los
+dinamicos, es estatico POR NECESIDAD. Si fuera dinamico habria que cargarlo con
+el mecanismo que el mismo trae.
+
+# LAS SEIS COMPROBACIONES, Y NINGUNA TOCA NADA ------------------------------
+
+1. ¿Cuales van dentro del programa?
+
+       apache2 -l
+       apache2 -l | grep -c '\.c$'
+
+   No necesita sudo y no lee la configuracion: pregunta al propio binario. En
+   los nodos del curso son NUEVE.
+
+2. ¿Que tiene cargado ahora mismo?
+
+       sudo apachectl -M
+
+   Esta SI lee la configuracion, asi que necesita privilegios y saca el aviso
+   de siempre sobre el nombre del servidor. Cada linea dice si el modulo es
+   (static) o (shared).
+
+   La misma pregunta con la forma larga de «Donde vive la configuracion»:
+
+       sudo apachectl -t -D DUMP_MODULES
+
+   Las dos contestan lo mismo. Y las dos cuentas:
+
+       sudo apachectl -M 2>/dev/null | grep -c '(static)'
+       sudo apachectl -M 2>/dev/null | grep -c '(shared)'
+
+3. ¿Esta cargado uno en concreto?
+
+       sudo apachectl -M 2>/dev/null | grep <nombre>
+
+   SIN RESPUESTA SIGNIFICA QUE NO ESTA. No da error ni dice nada: se calla y
+   devuelve el cursor.
+
+4. ¿Cuantos sabe cargar esta version, y cuantos estan sin cargar?
+
+       ls /etc/apache2/mods-available/*.load | wc -l
+
+       ls /etc/apache2/mods-enabled/*.load   | xargs -n1 basename | sed 's/\.load$//' | sort > /tmp/activos.txt
+       ls /etc/apache2/mods-available/*.load | xargs -n1 basename | sed 's/\.load$//' | sort > /tmp/disponibles.txt
+       comm -13 /tmp/activos.txt /tmp/disponibles.txt | wc -l
+
+   En los nodos del curso: 115 disponibles, 19 activados, 96 esperando. EN ESA
+   CARPETA NO ESTAN LOS MODULOS: estan las INSTRUCCIONES PARA CARGARLOS. Cada
+   .load es una sola linea que dice como se llama el modulo y en que fichero
+   esta el programa de verdad.
+
+5. ¿Que enlaza la orden de activar, y por que unos traen dos ficheros?
+
+       sudo a2enmod <nombre>
+       readlink -v /etc/apache2/mods-enabled/<nombre>.load
+       ls /etc/apache2/mods-available/<nombre>*
+
+   Es el mecanismo de disponibles y activos de siempre, aplicado a los modulos.
+   Un modulo trae SIEMPRE su .load y, ADEMAS, un .conf SI TRAE una configuracion
+   por omision. Compara uno de cada: speling trae uno y dir trae dos.
+
+6. ¿De quien depende el que voy a quitar?
+
+       grep '^# Depends' /etc/apache2/mods-available/<nombre>.load
+
+   Y si se intenta quitar uno del que dependen otros, la orden se niega y dice
+   cuales son. Esa negativa es la comprobacion, no un estorbo.
+
+# LO QUE HAY QUE SABER ANTES DE TOCAR NADA ---------------------------------
+
+CARGAR UN MODULO NO ES CONFIGURARLO. Lo unico que se consigue cargandolo es que
+SUS DIRECTIVAS EXISTAN. El de reescritura cargado y sin configurar no reescribe
+nada. Quien espera un efecto nada mas cargarlo cree que algo ha fallado, y no ha
+fallado nada.
+
+UNA DIRECTIVA SIN SU MODULO DA AH00526, con dos textos distintos segun lo que se
+haya escrito:
+
+    «Invalid command '<Directiva>', perhaps misspelled or defined by a module
+     not included in the server configuration»
+        la directiva no existe para este servidor
+
+    «Cannot find module <nombre>»
+        la directiva existe, pero nombra un modulo que no esta
+
+Y LO IMPORTANTE DE ESE ERROR ES LO QUE PASA DESPUES: la recarga SE NIEGA y el
+servidor sigue sirviendo lo de antes. Lo que no sobreviviria es el siguiente
+arranque en frio, que puede ser dentro de tres semanas y de madrugada.
+
+EL ORDEN AL DESHACER NO ES INDIFERENTE: primero se quita la LINEA que usa el
+modulo y despues se desactiva el MODULO. Al reves, el fichero se queda un
+momento con una directiva cuyo modulo ya no esta, y una recarga en ese momento
+no se aplica.
+
+EL CRITERIO ES CARGAR SOLO LO QUE SE USA, y no «quita lo que no uses»: un modulo
+puede estar haciendo algo que no se ve. Los listados de carpeta estan apagados en
+las tres raices del proyecto, y aun asi quitar el modulo que los genera cambia la
+respuesta del servidor: el 403 explicado se convierte en un 404 mudo, sin una
+linea en el registro.

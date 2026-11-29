@@ -1,0 +1,24 @@
+#!/bin/bash
+#
+# rpm falso, para el banco de pruebas de las familias.
+#
+# Lo usan las dos variantes de la familia Red Hat, la del gestor moderno y la
+# del antiguo, porque la orden de consulta es la misma en las dos.
+#
+# A DIFERENCIA DE dpkg-query, AQUI NO HAY ESTADOS INTERMEDIOS: rpm conoce el
+# paquete o no lo conoce, y un paquete borrado deja de tener ficha. Por eso
+# basta con mirar si el registro dice que esta instalado.
+#
+# Entiende las dos consultas que hace el proyecto:
+#   rpm --query <paquete>
+#   rpm --query --queryformat='%{VERSION}-%{RELEASE}' <paquete>
+
+[[ -f "$FALSO_REGISTRO" ]] || exit 1
+[[ "$(cat "$FALSO_REGISTRO")" == "install ok installed" ]] || exit 1
+
+if [[ "$2" == --queryformat* ]]; then
+	printf '%s' "${FALSA_VERSION_RED_HAT:-2.4.62-4.el9}"
+else
+	printf 'httpd-%s.x86_64\n' "${FALSA_VERSION_RED_HAT:-2.4.62-4.el9}"
+fi
+exit 0

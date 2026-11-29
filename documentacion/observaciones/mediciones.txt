@@ -1,0 +1,47 @@
+# Mediciones del servidor de la intranet.
+#
+# ESTE ES EL ENTREGABLE DE VERDAD DEL CAPITULO DEL RENDIMIENTO, y no los
+# valores: un ajuste sin su medicion es un numero que nadie se atrevera a
+# cambiar, porque no se sabra si esta ahi por una razon o por costumbre.
+#
+# METODO: medir, tocar, medir. Una medicion de partida, UN SOLO CAMBIO, y la
+# misma medicion otra vez. Dos cambios a la vez no dicen cual funciono.
+#
+# SE MIDE DESDE EL OTRO NODO. La herramienta consume procesador: corriendo en
+# la misma maquina compite con el servidor y falsea el resultado.
+
+04/11/2026 - referencia de partida, el sitio de detras sin cifrar
+    ab -n 1000 -c 20 http://nodo-a:8080/   desde nodo-b
+    22.250 peticiones/segundo · 0,899 ms de media · 0 fallidas
+
+04/11/2026 - MaxRequestWorkers y ThreadsPerChild bajados a 5
+    server-status?auto dice IdleWorkers: 4, o sea cinco plazas en total:
+    EL CAMBIO HA ENTRADO, y se ve en la cuenta del propio servidor
+    22.840 peticiones/segundo · 0,876 ms de media · 0 fallidas
+    CONCLUSION, Y NO ES LA QUE SE ESPERABA: el caudal es PRACTICAMENTE EL
+    MISMO. Con cinco plazas y veinte peticiones a la vez no se nota nada,
+    porque lo que se sirve es un fichero pequeno que el sistema ya tiene en
+    memoria: cada peticion dura tan poco que cinco hilos dan de sobra.
+    LO QUE ESTO ENSENA: un tope solo aprieta cuando hay con que apretarlo. El
+    sintoma de «servidor lento con maquina ociosa» aparece cuando las
+    respuestas TARDAN, no cuando hay pocas plazas. Para verlo en este
+    laboratorio habria que servir algo que cueste, y aqui no hay nada asi.
+
+04/11/2026 - los dos de vuelta a su valor (150 y 25)
+    23.937 peticiones/segundo · 0,836 ms · IdleWorkers: 49
+    CONCLUSION: 22.250, 22.840 y 23.937 en las tres medidas, con la misma
+    orden y el mismo servidor. ESA ES LA VARIACION PROPIA DE LA MEDICION,
+    un siete por ciento, y es el dato mas util de la tabla: por debajo de ahi
+    no se puede afirmar que un cambio haya hecho nada. Quien no mide dos
+    veces lo mismo antes de empezar se pasa la tarde persiguiendo ruido.
+
+04/11/2026 - lo que se gana reutilizando la conexion (ab -k)
+    puerto 8080, sin cifrar:  22.250  ->  93.075 peticiones/segundo
+    puerto 443, cifrado:       1.980  ->  18.713 peticiones/segundo
+    CONCLUSION: por el puerto claro mejora cinco veces y media; por el
+    cifrado, DIEZ. Y con la conexion reutilizada, el sitio cifrado llega a
+    donde llegaba el claro sin reutilizarla: el coste del cifrado no
+    desaparece, se reparte.
+
+NOTA: estos numeros son de ESTA maquina y no sirven como objetivo de ninguna
+otra. Lo que vale es la comparacion de cada linea con la de arriba.

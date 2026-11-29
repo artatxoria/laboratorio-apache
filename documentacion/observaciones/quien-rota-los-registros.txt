@@ -1,0 +1,91 @@
+# Quien se ocupa de que los registros no crezcan sin fin, y como se averigua.
+#
+# ESTO NO ESTA AQUI PARA RECORDAR LA RESPUESTA, sino para dejar dicho COMO SE
+# COMPRUEBA. La respuesta vale en esta maquina; saber comprobarla vale en todas,
+# incluida una que haya montado otro y en la que no te fies de nada.
+#
+# Y EL APORTE DE ESTE CAPITULO AL PROYECTO ES NO HACER NADA: la rotacion ya
+# estaba resuelta, asi que lo correcto es comprobarlo y dejarla en paz. Montar
+# el segundo mecanismo encima del primero es peor que no tener ninguno.
+
+Hay dos programas y solo uno esta actuando:
+
+    logrotate     el del sistema. Un programa aparte, que se ocupa de los
+                  registros de TODA la maquina; los de Apache son unos mas.
+                  Es lo que trae la distribucion configurado.
+
+    rotatelogs    el de Apache. El servidor le manda la traza por una tuberia
+                  en lugar de escribirla en un fichero. NO SE USA AQUI.
+
+# LAS CINCO COMPROBACIONES, Y NINGUNA TOCA NADA ----------------------------
+
+1. ¿Existe la regla?
+
+       ls /etc/logrotate.d/apache2
+
+   Si contesta la ruta, existe. OJO: ese fichero LO TRAE EL PAQUETE DE APACHE,
+   no el de logrotate, asi que puede estar en una maquina donde el programa que
+   tiene que leerlo no este instalado. La comprobacion 3 es la que lo demuestra.
+
+2. ¿Que dice esa regla?
+
+       cat /etc/logrotate.d/apache2
+
+   La primera linea es la importante: /var/log/apache2/*.log, o sea TODO lo que
+   acabe en .log dentro de esa carpeta. Por eso un registro propio que se cree
+   mas adelante queda cubierto sin hacer nada.
+
+   daily          una vez al dia
+   rotate 14      se guardan catorce; el decimoquinto se borra
+   compress       los viejos se comprimen
+   delaycompress  el mas reciente se deja sin comprimir, para poder leerlo
+   notifempty     un registro vacio no se rota
+   postrotate     EL AVISO AL SERVIDOR, que es lo que hace falta cuando otro
+                  programa mueve el fichero por detras
+
+3. ¿Esta logrotate de acuerdo, y que ficheros abarca de verdad?
+
+       sudo logrotate -d /etc/logrotate.d/apache2
+
+   La -d es ENSAYO EN SECO: dice lo que haria y no cambia nada, ni los
+   registros ni su fichero de estado.
+
+   CUIDADO CON EL AVISO DE SU PRIMERA LINEA: propone usar -v «si eso no es lo
+   que querias». NO se le hace caso. En el manual del programa, -v es el modo
+   que muestra mensajes DURANTE LAS ROTACIONES, o sea que rota.
+
+   Lo que se lee en su salida:
+     · la politica entera en una frase
+     · la lista de los ficheros que abarca, uno por uno
+     · cuando roto cada uno por ultima vez y si le toca ahora
+     · «Handling 1 logs» no cuenta ficheros: cuenta REGLAS
+
+4. ¿Cuando roto por ultima vez? El cuaderno de logrotate:
+
+       sudo cat /var/lib/logrotate/status
+
+   Hace falta sudo; sin el contesta Permission denied. Ahi se ve lo que de
+   verdad explica que logrotate no sea una pieza de Apache: en nodo-a lleva
+   apuntados veintiseis registros y solo tres son de Apache. Los otros son del
+   sistema.
+
+5. ¿Se nota en la carpeta?
+
+       ls /var/log/apache2/
+
+   access.log          el de ahora
+   access.log.1        el de ayer, sin comprimir      -> delaycompress
+   access.log.2.gz     el de anteayer, comprimido     -> compress
+   other_vhosts_...    sin ninguna copia: esta vacio  -> notifempty
+
+   Si no hubiera ninguna copia no significaria que la rotacion falle: la
+   maquina seria demasiado nueva. En ese caso vale la comprobacion 3, que no
+   depende de que haya pasado un dia.
+
+# LO QUE EL GUION DEL PROYECTO HACE CON ESTO -------------------------------
+#
+# La funcion comprueba_la_rotacion de inicio.sh mira si la regla esta y lo
+# dice. Si no estuviera, avisa y TAMPOCO monta nada: eso se resuelve a
+# conciencia, no plantando un segundo mecanismo encima del primero.
+#
+# Va en el programa principal justo antes de aplicar el cambio.

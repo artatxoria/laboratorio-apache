@@ -1,0 +1,25 @@
+#!/bin/bash
+#
+# dpkg-query falso, para el banco de pruebas de las familias.
+#
+# EL ESTADO DEL PAQUETE VIVE EN UN FICHERO, el que diga FALSO_REGISTRO, para
+# que lo que «instale» el gestor falso se note en la consulta siguiente. Sin
+# eso no se podria probar la secuencia entera —preguntar, instalar y volver a
+# preguntar—, que es justo donde estaba el fallo.
+#
+# Entiende las dos consultas que hace el proyecto:
+#   dpkg-query --showformat='${Status}'  --show <paquete>
+#   dpkg-query --showformat='${Version}' --show <paquete>
+
+formato="${1#--showformat=}"
+
+# Sin fichero de registro no hay ficha del paquete, y el dpkg-query de verdad
+# termina mal cuando le preguntan por un paquete que no conoce.
+[[ -f "$FALSO_REGISTRO" ]] || exit 1
+
+case "$formato" in
+	'${Status}')  printf '%s' "$(cat "$FALSO_REGISTRO")"; exit 0 ;;
+	'${Version}') printf '%s' "${FALSA_VERSION_DEBIAN:-2.4.66-2ubuntu2.6}"; exit 0 ;;
+esac
+
+exit 1
