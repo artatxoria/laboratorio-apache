@@ -50,7 +50,12 @@ camino.
 
 ```
 /opt/laboratorio/<nodo>/           trabajo de este nodo
-/opt/laboratorio/<nodo>/copias     copias previas a cada cambio arriesgado
+/opt/laboratorio/<nodo>/copias     copias previas a cada cambio arriesgado,
+                                   y lo retirado porque el proyecto ya no lo trae
+/opt/laboratorio/<nodo>/instalada-la-configuracion.txt
+/opt/laboratorio/<nodo>/instalados-los-sitios.txt
+                                   lo que el proyecto puso en la última pasada,
+                                   para saber qué retirar en la siguiente
 ```
 
 ### Contenido servido
@@ -116,7 +121,9 @@ comprobación de sintaxis, además, dice que todo está bien.
 
 ```
 /etc/ssl/private/intranet.key     la clave privada, permisos 600
-/etc/ssl/certs/intranet.crt       el certificado, de laboratorio
+/etc/ssl/certs/intranet.crt       el certificado, de laboratorio: 365 días,
+                                  y se renueva al pasar el guion si le quedan
+                                  menos de 30
 ```
 
 El proyecto pone esos permisos **y después comprueba que se los ha puesto**. Si

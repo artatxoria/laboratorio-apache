@@ -79,11 +79,11 @@ main() {
 	activa_los_modulos
 	prepara_el_certificado
 	prepara_las_claves
-	instala_la_configuracion
+	instala_la_configuracion "$nodo"
 	retira_la_configuracion_de_seguridad
 	prepara_los_sitios
 	retira_el_sitio_de_la_distribucion
-	instala_los_sitios
+	instala_los_sitios "$nodo"
 	comprueba_los_permisos_de_la_configuracion
 	comprueba_la_rotacion
 	recarga_el_servidor

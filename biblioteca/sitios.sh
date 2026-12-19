@@ -68,12 +68,23 @@ retira_el_sitio_de_la_distribucion() {
 #
 # SE COPIA, NO SE ENLAZA, por lo mismo que la configuracion propia: lo que el
 # servidor lee es la copia, y asi se puede comparar con el original.
+#
+# Y RETIRA LOS SITIOS QUE EL PROYECTO YA NO TRAE, con las dos funciones de
+# configuracion.sh que lo hacen para la configuracion propia. Es la unica
+# dependencia de este modulo con otro que no sea aviso o entorno.
+#
+# $1 — el nodo, para saber donde apuntar lo instalado y donde dejar lo retirado.
 instala_los_sitios() {
+	local nodo="$1"
 	local origen="$CARPETA_DE_CONFIGURACION_PROPIA/sitios"
+	local lista="$RAIZ_DEL_LABORATORIO/$nodo/instalados-los-sitios.txt"
 	local fichero nombre
 
 	[[ -d "$origen" ]] || aborta "no encuentro $origen"
 	mkdir -p "$CARPETA_DE_SITIOS"
+
+	retira_lo_que_ya_no_esta "$lista" "$CARPETA_DE_SITIOS" "$origen" \
+		a2dissite "$RAIZ_DEL_LABORATORIO/$nodo/copias"
 
 	for fichero in "$origen"/*.conf; do
 		nombre="$(basename "$fichero")"
@@ -85,5 +96,6 @@ instala_los_sitios() {
 	done
 
 	[[ "$FAMILIA" == "debian" ]] && informa "sitios activados con a2ensite"
+	apunta_lo_instalado "$lista" "$origen"
 	return 0
 }

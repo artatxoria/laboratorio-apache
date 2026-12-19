@@ -1,11 +1,12 @@
 # Las pruebas del proyecto
 
-Dos bancos, con siete y nueve casos. Se pasan desde la raíz del proyecto y no
-necesitan máquinas, ni privilegios, ni Apache instalado:
+Tres bancos, con siete, nueve y nueve casos. Se pasan desde la raíz del
+proyecto y no necesitan máquinas, ni privilegios, ni Apache instalado:
 
 ```bash
 bash pruebas/prueba_las_familias.sh
 bash pruebas/prueba_los_avisos.sh
+bash pruebas/prueba_la_segunda_pasada.sh
 ```
 
 Dice `CORRECTO` o `FALLA` por caso, imprime el recuento y termina mal si falla
@@ -58,6 +59,28 @@ el guion.
 
 Contra la versión anterior de la comprobación de la rotación fallan los seis
 casos de la rotación.
+
+## El tercer banco: la segunda pasada
+
+Nueve casos, de las dos correcciones que cuentan las decisiones 26 y 27:
+
+| Caso | Lo que comprueba |
+|---|---|
+| Primera pasada | Que diga que no tiene con qué comparar y no retire nada |
+| Segunda pasada sin cambios | Que no retire nada |
+| Un fichero quitado del proyecto | Que se desactive y se aparte a las copias |
+| Un fichero que no puso el proyecto | Que no se toque |
+| Familia Red Hat | Que se aparte sin orden de desactivar |
+| Certificado que falta | Que lo diga |
+| Certificado de un año | Que valga |
+| Certificado que caduca dentro del margen | Que se renueve |
+| Certificado ilegible | Que no se confunda con uno caducado |
+
+Las carpetas son temporales y la orden que desactiva es falsa; los
+certificados se generan con el openssl de verdad. **No demuestra** que
+`a2disconf` y `a2dissite` desactiven de verdad, ni la llamada desde
+`inicio.sh`: eso lo dice la máquina al pasar el guion. Contra la versión
+anterior falla entero, porque las funciones que prueba no existían.
 
 ## Cómo lo prueba sin máquinas
 

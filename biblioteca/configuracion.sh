@@ -22,12 +22,21 @@ readonly BIBLIOTECA_CONFIGURACION="cargado"
 #
 # ES IDEMPOTENTE: copiar encima y volver a activar no rompen nada, y a2enconf
 # sobre algo ya activo no se queja.
+#
+# Y RETIRA LO QUE EL PROYECTO YA NO TRAE: ver retira_lo_que_ya_no_esta.
+#
+# $1 — el nodo, para saber donde apuntar lo instalado y donde dejar lo retirado.
 instala_la_configuracion() {
+	local nodo="$1"
 	local origen="$CARPETA_DE_CONFIGURACION_PROPIA"
+	local lista="$RAIZ_DEL_LABORATORIO/$nodo/instalada-la-configuracion.txt"
 	local fichero nombre
 
 	[[ -d "$origen" ]] || aborta "no encuentro $origen"
 	mkdir -p "$CARPETA_DE_DISPONIBLES"
+
+	retira_lo_que_ya_no_esta "$lista" "$CARPETA_DE_DISPONIBLES" "$origen" \
+		a2disconf "$RAIZ_DEL_LABORATORIO/$nodo/copias"
 
 	for fichero in "$origen"/*.conf; do
 		nombre="$(basename "$fichero")"
@@ -42,7 +51,77 @@ instala_la_configuracion() {
 	done
 
 	[[ "$FAMILIA" == "debian" ]] && informa "configuraciones activadas con a2enconf"
+	apunta_lo_instalado "$lista" "$origen"
 	return 0
+}
+
+# Apunta que ficheros ha puesto el proyecto en la maquina.
+#
+# ES LO QUE PERMITE RETIRARLOS DESPUES CON SEGURIDAD: en la carpeta de destino
+# hay tambien ficheros de la distribucion y de quien administre la maquina, y
+# sin esta lista no hay manera de saber cuales puso el proyecto.
+#
+# $1 — el fichero de la lista.
+# $2 — la carpeta del proyecto de la que salen los ficheros.
+apunta_lo_instalado() {
+	local lista="$1" origen="$2"
+	local fichero
+
+	mkdir -p "$(dirname "$lista")"
+	for fichero in "$origen"/*.conf; do
+		basename "$fichero"
+	done > "$lista"
+}
+
+# Retira de la maquina los ficheros que el proyecto puso y que ya no trae.
+#
+# POR QUE HACE FALTA: copiar lo que hay en el proyecto no mira lo que sobra en
+# el destino. Un fichero que se quitaba del proyecto se quedaba en la maquina,
+# y activo, pasada tras pasada, y el guion anunciaba el nodo preparado sobre una
+# configuracion que el proyecto ya no decia.
+#
+# SOLO TOCA LO QUE LA LISTA DICE QUE PUSO EL PROYECTO. Lo demas de la carpeta
+# es de la distribucion o de la persona, y no se toca: es la misma linea que
+# no se cruza con el fichero de equivalencias.
+#
+# NO BORRA: desactiva y MUEVE el fichero a la carpeta de copias del nodo, con
+# la fecha en el nombre. Devolverlo es una orden.
+#
+# LA PRIMERA PASADA CON ESTA FUNCION NO RETIRA NADA, porque todavia no hay
+# lista con la que comparar. Lo dice, para que no parezca una comprobacion
+# pasada.
+#
+# $1 — la lista de lo instalado en la pasada anterior.
+# $2 — la carpeta de la maquina donde estan los ficheros.
+# $3 — la carpeta del proyecto de la que salen.
+# $4 — la orden que los desactiva en la familia Debian (a2disconf, a2dissite).
+# $5 — la carpeta donde dejar lo retirado.
+retira_lo_que_ya_no_esta() {
+	local lista="$1" destino="$2" origen="$3" desactiva="$4" copias="$5"
+	local nombre guardado
+
+	if [[ ! -f "$lista" ]]; then
+		informa "sin lista de lo instalado antes en $destino: nada con que comparar todavia"
+		return 0
+	fi
+
+	while IFS= read -r nombre; do
+		[[ -z "$nombre" ]] && continue
+		[[ -f "$origen/$nombre" ]] && continue
+		[[ -f "$destino/$nombre" ]] || continue
+
+		# PRIMERO SE DESACTIVA, despues se mueve: al reves quedaria en la
+		# carpeta de activos un enlace a un fichero que ya no esta.
+		if [[ "$FAMILIA" == "debian" ]]; then
+			"$desactiva" "${nombre%.conf}" >/dev/null 2>&1 || true
+		fi
+		mkdir -p "$copias"
+		guardado="$copias/$nombre.retirado-$(date +%Y%m%d-%H%M%S)"
+		mv "$destino/$nombre" "$guardado" \
+			|| aborta "no he podido retirar $destino/$nombre"
+		informa "retirado, porque el proyecto ya no lo trae: $nombre"
+		informa "    queda en $guardado"
+	done < "$lista"
 }
 
 # Deja sin turno a la configuracion de seguridad de la distribucion.

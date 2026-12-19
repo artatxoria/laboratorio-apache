@@ -422,3 +422,43 @@ aviso falso cada vez.
 
 **Y está probado** con el banco `pruebas/prueba_los_avisos.sh`, que contra la
 versión anterior de la función falla en los seis casos de la rotación.
+
+### 26. Lo que el proyecto ya no trae se retira — 19/12/2026
+
+**El problema.** La configuración y los sitios se copian encima en cada pasada,
+pero copiar no mira lo que sobra en el destino. Un fichero que se quitaba del
+proyecto se quedaba en la máquina, y activo, y el guion anunciaba el nodo
+preparado sobre una configuración que el proyecto ya no decía. Pasarlo dos veces
+no rompía nada, pero tampoco dejaba la máquina como dice el proyecto.
+
+**Lo que se hizo.** Cada pasada apunta en la carpeta del nodo qué ficheros ha
+puesto, y la siguiente compara esa lista con el proyecto. Lo que estaba en la
+lista y ya no está en el proyecto se desactiva y se mueve a la carpeta de copias
+del nodo, con la fecha en el nombre. No se borra: devolverlo es una orden.
+
+**Por qué la lista.** En la carpeta de destino hay también ficheros de la
+distribución y de quien administre la máquina. Sin la lista no hay manera de
+saber cuáles puso el proyecto, y retirar a ciegas sería cruzar la misma línea
+que la decisión 10 no cruza.
+
+**Lo que no hace.** La primera pasada con esta versión no retira nada, porque
+todavía no hay lista con la que comparar, y lo dice. Un fichero que se quitara
+del proyecto antes de esa primera pasada hay que retirarlo a mano.
+
+### 27. El certificado se renueva cuando caduca — 19/12/2026
+
+**Completa la 17.** El certificado se generaba para 365 días y, como en la
+segunda pasada bastaba con que existiera, pasado un año el guion seguía diciendo
+«ya existe» de un certificado caducado.
+
+**Lo que se hizo.** Se mira su fecha. Se genera otro si falta, si ha caducado o
+si caduca en menos de 30 días, y no se toca si vale. Regenerarlo en cada pasada
+se descartó: cambiaría el certificado cada vez que alguien pasara el guion.
+
+**Tres respuestas, también aquí.** Si el fichero no se puede leer, no se da por
+caducado ni se pisa: se avisa, porque no poder leer la fecha no es saber que ha
+pasado. La orden que pregunta la fecha devuelve lo mismo en los dos casos, y por
+eso se lee el fichero antes de preguntarla.
+
+**Y está probado** con el banco `pruebas/prueba_la_segunda_pasada.sh`, junto con
+la decisión 26.

@@ -24,20 +24,37 @@ readonly BIBLIOTECA_CIFRADO="cargado"
 # respalda nadie conocido. En una maquina de verdad se pide a una autoridad; el
 # aviso no es un fallo del montaje, es la parte que acredita QUIEN ERES
 # haciendo su trabajo.
+#
+# ANTES BASTABA CON QUE EXISTIERA para darlo por bueno, y pasado un año el guion
+# seguia diciendo «ya existe» de un certificado caducado. Ahora se mira su
+# fecha: se genera otro si falta, si ha caducado o si caduca en menos de
+# MARGEN_DEL_CERTIFICADO dias, y no se toca si vale. Regenerarlo en cada pasada
+# seria peor: cambiaria el certificado cada vez que alguien pasara el guion.
 prepara_el_certificado() {
 	local clave="/etc/ssl/private/intranet.key"
 	local certificado="/etc/ssl/certs/intranet.crt"
+	local estado="falta"
 
-	if [[ -f "$clave" && -f "$certificado" ]]; then
-		informa "el certificado de laboratorio ya existe"
-	else
-		informa "generando certificado de laboratorio..."
-		openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-			-keyout "$clave" -out "$certificado" \
-			-subj "/CN=intranet.test" >/dev/null 2>&1 \
-			|| aborta "no he podido generar el certificado"
-		informa "certificado generado"
-	fi
+	[[ -f "$clave" ]] && estado="$(estado_del_certificado "$certificado")"
+
+	case "$estado" in
+		vale)
+			informa "el certificado de laboratorio ya existe y vale mas de $MARGEN_DEL_CERTIFICADO dias"
+			;;
+		ilegible)
+			# TRES RESPUESTAS: no poder leerlo no es saber que caduca. No se
+			# pisa un fichero que no se entiende; se avisa.
+			advierte "no puedo leer la fecha de $certificado: no lo toco" \
+				"miralo con: openssl x509 -noout -enddate -in $certificado"
+			;;
+		caduca)
+			informa "el certificado ha caducado o caduca en menos de $MARGEN_DEL_CERTIFICADO dias"
+			genera_el_certificado "$clave" "$certificado"
+			;;
+		*)
+			genera_el_certificado "$clave" "$certificado"
+			;;
+	esac
 
 	chown root:root "$clave"
 	chmod 600 "$clave"
@@ -50,6 +67,49 @@ prepara_el_certificado() {
 		aborta "la clave privada tiene permisos $permisos y deberia tener 600"
 	fi
 	informa "clave privada con permisos correctos: solo el administrador"
+}
+
+# Dias de validez del certificado de laboratorio, y con cuantos de antelacion
+# se renueva. El margen evita que caduque entre dos pasadas del guion.
+readonly DIAS_DEL_CERTIFICADO=365
+readonly MARGEN_DEL_CERTIFICADO=30
+
+# Dice en que estado esta un certificado.
+#
+# $1 — la ruta del certificado.
+# Devuelve:
+#   Escribe por la salida normal «falta», «ilegible», «caduca» (ha caducado o
+#   caduca dentro del margen) o «vale».
+estado_del_certificado() {
+	local certificado="$1"
+
+	if [[ ! -f "$certificado" ]]; then
+		echo "falta"
+	# SE LEE ANTES DE PREGUNTAR LA FECHA porque la orden que la pregunta
+	# devuelve lo mismo si caduca que si no ha podido leer el fichero.
+	elif ! openssl x509 -noout -in "$certificado" >/dev/null 2>&1; then
+		echo "ilegible"
+	elif openssl x509 -noout -checkend $((MARGEN_DEL_CERTIFICADO * 86400)) \
+			-in "$certificado" >/dev/null 2>&1; then
+		echo "vale"
+	else
+		echo "caduca"
+	fi
+}
+
+# Genera el certificado de laboratorio y su clave.
+#
+# $1 — la ruta de la clave privada.
+# $2 — la ruta del certificado.
+genera_el_certificado() {
+	local clave="$1" certificado="$2"
+
+	informa "generando certificado de laboratorio..."
+	openssl req -x509 -nodes -days "$DIAS_DEL_CERTIFICADO" -newkey rsa:2048 \
+		-keyout "$clave" -out "$certificado" \
+		-subj "/CN=intranet.test" >/dev/null 2>&1 \
+		|| aborta "no he podido generar el certificado"
+	informa "certificado generado, valido $DIAS_DEL_CERTIFICADO dias"
 }
 
 # Prepara el fichero de claves de la zona privada.
