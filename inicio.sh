@@ -28,8 +28,16 @@ set -euo pipefail
 #
 # EL ORDEN DE LAS DOS PRIMERAS LINEAS NO ES INDIFERENTE: «aviso» no depende de
 # nada y todos dependen de el, y «entorno» resuelve donde esta cada cosa en
-# esta maquina, que es lo que los demas dan por hecho. Los ocho restantes son
-# independientes entre si y van en el orden en que se usan.
+# esta maquina, que es lo que los demas dan por hecho. Los ocho restantes van
+# en el orden en que se usan.
+#
+# NO SON INDEPENDIENTES ENTRE SI, aunque este comentario lo dijo hasta el
+# 19/12/2026. Hay dos dependencias, y las dos van hacia configuracion.sh:
+# cifrado.sh le pide el usuario del servidor, y sitios.sh, las dos funciones
+# que retiran lo que el proyecto ya no trae. Funciona en cualquier orden de
+# carga porque bash busca una funcion cuando se la llama, no cuando se carga
+# el modulo, y para entonces estan cargados todos. Pero quien pruebe uno de
+# esos dos modulos por separado tiene que cargar tambien configuracion.sh.
 
 readonly BIBLIOTECA="$(cd "$(dirname "${BASH_SOURCE[0]}")/biblioteca" && pwd)"
 
