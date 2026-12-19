@@ -360,3 +360,24 @@ probando nada, así que esa comprobación es parte de la receta y está escrita 
 de la familia Red Hat. Prueba que elige las órdenes correctas y que reacciona
 bien a lo que contestan; que esas órdenes hagan allí lo que aquí se simula es
 otra cosa, y está advertido en el `LEEME.md`.
+
+### 23. El mensaje final dice lo comprobado, no más — 19/12/2026
+
+**El problema.** El guion terminaba con «nodo preparado, con Apache instalado y
+respondiendo», y el propósito decía que no se anunciaba un nodo listo «sin
+pedirle una página primero». Ninguna de las dos cosas era exacta:
+`comprueba_que_responde` mira que el servicio esté activo y abre una conexión al
+puerto 80 de la propia máquina, sin pedir ninguna página. Un puerto que escucha
+sin ningún sitio detrás daría el mismo resultado.
+
+**Lo que se hizo.** El mensaje dice ahora lo que se ha comprobado —Apache
+instalado, servicio activo y puerto 80 aceptando conexiones— y el propósito,
+igual. La línea siguiente sigue mandando a comprobarlo desde el navegador, que
+es donde se ve si contesta el sitio correcto y si contesta desde fuera.
+
+**Lo que se descartó.** Pedir una página de verdad en la última comprobación.
+Haría falta curl o wget, que una máquina recién instalada puede no tener, o
+escribir la petición a mano sobre la conexión; y aun así se pediría desde dentro
+de la máquina, que es justo lo que no ve un cortafuegos ni un nombre mal
+resuelto. Se prefirió que el guion diga con exactitud lo que mira y deje lo
+demás a quien está delante.

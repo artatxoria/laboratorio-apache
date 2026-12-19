@@ -49,8 +49,10 @@ Son cuatro ideas, y están metidas en el código, no sólo escritas aquí.
 **Lo que no se comprueba no está hecho.** Cada paso que cambia algo pregunta
 después si el cambio está. Un guion que hace cosas y no verifica ninguna miente
 exactamente el día que algo va mal, que es el día en que te fías de él. Por eso
-el proyecto no anuncia un nodo listo sin pedirle una página primero: «la sintaxis
-es correcta» no es «el servidor arranca», y lo aprendió fallando.
+el proyecto no anuncia un nodo listo sin comprobar antes que el servicio está
+activo y que el puerto 80 acepta conexiones: «la sintaxis es correcta» no es «el
+servidor arranca», y lo aprendió fallando. Y anuncia sólo eso: si el sitio
+correcto contesta, y si contesta desde fuera, se comprueba desde el navegador.
 
 **Tres respuestas, no dos.** A una comprobación de seguridad se le puede
 contestar que sí, que no, y que no se ha podido comprobar. Juntar la tercera con

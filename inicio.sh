@@ -90,7 +90,12 @@ main() {
 	comprueba_que_responde
 	recuerda_las_equivalencias
 
-	printf '\n  Nodo «%s» preparado, con Apache instalado y respondiendo.\n' "$nodo"
+	# EL MENSAJE DICE LO QUE SE HA COMPROBADO, NI UNA PALABRA MAS. Antes decia
+	# «respondiendo», y lo comprobado es que el servicio esta activo y que el
+	# puerto 80 acepta conexiones en esta maquina: nadie ha pedido una pagina,
+	# ni mirado el 443 o el 8080, ni probado desde fuera. Eso es lo que pide la
+	# linea siguiente, y por eso va despues.
+	printf '\n  Nodo «%s» preparado: Apache instalado, servicio activo y puerto 80 aceptando conexiones.\n' "$nodo"
 	printf '  Compruebalo desde el navegador: http://%s\n\n' "$nodo"
 }
 
