@@ -589,3 +589,26 @@ y tres, y la zona privada sigue dando 403 desde fuera y 200 desde la red.
 **Lo que vigila el banco.** Un nombre nuevo que se reparta sin sitio detrás
 saldría como la intranet, sin un error. `pruebas/prueba_los_dominios.sh` lo
 comprueba para cada sitio cifrado que reparte.
+
+### 35. Detrás se cree a los dos nodos, no sólo al que reparte — 19/12/2026
+
+**Completa la decisión 29.** Aquella hizo que los de detrás creyeran la
+dirección del cliente que les pasa el que reparte, y escribió la de nodo-a.
+Pero nodo-b tiene la misma configuración de delante y reparte si se le
+pregunta: se midió al preparar la decisión 34.
+
+**El problema, medido.** Con dos nodos en contenedores y nodo-b repartiendo, lo
+que llegaba detrás traía la dirección de nodo-b, que es de la red del
+laboratorio, y la zona privada dejaba entrar desde fuera a cualquiera con
+contraseña: 200, el mismo agujero que cerró la decisión 29, por otra puerta.
+No hacía falta ningún relevo: bastaba con llegar al 443 de nodo-b, y la
+documentación sólo pedía cerrar el 8080.
+
+**Lo que se hizo.** `RemoteIPInternalProxy` lleva las direcciones de los dos
+nodos, en los dos sitios del 8080. Medido: con nodo-b repartiendo, 403 desde
+fuera y 200 desde la red. El banco de los dominios comprueba que cada nodo de
+`nodos.conf` esté en cada una de esas líneas.
+
+**Lo que se corrigió de paso.** `balanceador.conf` remitía a un «anexo del
+relevo» que nunca existió. Ahora dice que no hay código para el relevo
+(decisión 20) y remite a la entrega del blog que cuenta cómo se montaría.

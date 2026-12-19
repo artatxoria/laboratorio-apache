@@ -3,14 +3,16 @@
 # prueba_los_dominios.sh — banco de pruebas de los nombres: el certificado que
 # los cubre y los sitios que los atienden, delante y detras.
 #
-# QUE PRUEBA. Tres correcciones del 19/12/2026 (decisiones 32, 33 y 34):
+# QUE PRUEBA. Cuatro correcciones del 19/12/2026 (decisiones 32 a 35):
 #
 #   · que el certificado se genere con todos los nombres de los sitios
 #     cifrados, leidos de los sitios, y que uno al que le falte alguno se de
 #     por malo aunque no haya caducado;
 #   · que haya sitio por omision en el 80 y en el 443, y que se lea el primero;
 #   · que cada nombre que se reparte tenga su sitio detras, y que el nombre
-#     viaje hasta alli.
+#     viaje hasta alli;
+#   · que detras se crea la direccion del cliente que pase cualquiera de los
+#     nodos, porque cualquiera de ellos puede repartir.
 #
 # LO QUE NO DEMUESTRA. Que Apache elija bien el sitio, ni que el navegador
 # acepte el certificado: eso se midio en contenedores con Apache de verdad, y
@@ -133,6 +135,19 @@ for sitio in "$SITIOS"/*-ssl.conf; do
 	done
 	comprueba "$nombre: cada nombre que reparte tiene su sitio detras" "[${faltan# }]" "[]"
 done
+
+# Los nodos que pueden repartir, segun nodos.conf: sus direcciones.
+nodos="$(awk '$1 ~ /^nodo-/ {print $2}' "$RAIZ/nodos.conf")"
+lineas="$(grep -i 'RemoteIPInternalProxy' "$SITIOS/030-backend.conf")"
+sin_nodos=""
+while read -r linea; do
+	for ip in $nodos; do
+		[[ " $linea " == *" $ip "* ]] || sin_nodos+=" $ip"
+	done
+done <<< "$lineas"
+comprueba "detras se fia de todos los nodos, en cada sitio del 8080" \
+	"[$(grep -ci '<VirtualHost \*:8080>' "$SITIOS/030-backend.conf") sitios, faltan:${sin_nodos}]" \
+	"[$(wc -l <<< "$lineas") sitios, faltan:]"
 
 # ---------------------------------------------------------------------------
 # El resultado
