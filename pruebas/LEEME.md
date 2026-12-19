@@ -1,6 +1,6 @@
 # Las pruebas del proyecto
 
-Cuatro bancos, con siete, nueve, nueve y cinco casos. Se pasan desde la raíz
+Cinco bancos, con siete, nueve, nueve, cinco y doce casos. Se pasan desde la raíz
 del proyecto y no necesitan máquinas, ni privilegios, ni Apache instalado:
 
 ```bash
@@ -8,6 +8,7 @@ bash pruebas/prueba_las_familias.sh
 bash pruebas/prueba_los_avisos.sh
 bash pruebas/prueba_la_segunda_pasada.sh
 bash pruebas/prueba_los_secretos.sh
+bash pruebas/prueba_los_dominios.sh
 ```
 
 Dice `CORRECTO` o `FALLA` por caso, imprime el recuento y termina mal si falla
@@ -92,6 +93,21 @@ cifrados con MD5, y que el fichero de rutas defina lo que toca en cada familia.
 **Lo que no prueba**, y se midió aparte con Apache de verdad en contenedores:
 que la zona privada rechace a quien viene de fuera de la red (decisión 29) y
 que la configuración pase y sirva en la familia Red Hat (decisión 31).
+
+## El quinto banco: los dominios
+
+Doce casos, de las decisiones 32 a 34. Del certificado: que los nombres salgan
+de los sitios cifrados, que uno con el nombre solo en el CN o al que le falte
+alguno no se dé por bueno, que `docs.intranet.test` no haga pasar por presente
+a `intranet.test`, y que el que genera el guion los lleve todos. De los sitios:
+que el de omisión se lea el primero y esté en el 80 y en el 443, y que cada
+sitio cifrado que reparte pase el nombre y tenga detrás un sitio para cada
+nombre suyo.
+
+**Lo que no prueba**, y se midió aparte con dos nodos en contenedores: que
+Apache elija de verdad el sitio por el nombre, y que el certificado valga para
+los tres nombres. Contra la versión anterior falla en seis de los diez casos que
+puede ejecutar.
 
 ## Cómo lo prueba sin máquinas
 

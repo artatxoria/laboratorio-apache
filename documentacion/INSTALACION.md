@@ -92,6 +92,8 @@ Desde el navegador del tercer equipo:
 - `http://docs.intranet.test/` — su documentación
 - `http://nodo-a/` — el sitio por omisión, que es el aburrido a propósito
 - `https://intranet.test/` — lo mismo, cifrado, con el aviso del certificado
+- `https://docs.intranet.test/` — la documentación, con el mismo certificado
+- `https://` y la dirección de la máquina — otra vez el aburrido, no la intranet
 
 Si pides la dirección de la máquina y te sale la página de bienvenida de la
 distribución, el sitio por omisión del proyecto no está haciendo su papel. El

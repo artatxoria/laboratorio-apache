@@ -30,12 +30,23 @@ readonly BIBLIOTECA_CIFRADO="cargado"
 # fecha: se genera otro si falta, si ha caducado o si caduca en menos de
 # MARGEN_DEL_CERTIFICADO dias, y no se toca si vale. Regenerarlo en cada pasada
 # seria peor: cambiaria el certificado cada vez que alguien pasara el guion.
+#
+# Y TAMBIEN SE MIRAN SUS NOMBRES (19/12/2026). El certificado solo llevaba
+# intranet.test, y solo en el campo antiguo, el CN: docs.intranet.test y
+# www.intranet.test no estaban, y los navegadores de hoy ni siquiera miran el
+# CN. Ahora lleva todos los nombres de los sitios cifrados, en el campo que se
+# mira, y uno que ya existe se regenera si le falta alguno: si no, seguiria
+# dandose por bueno hasta caducar.
 prepara_el_certificado() {
 	local clave="/etc/ssl/private/intranet.key"
 	local certificado="/etc/ssl/certs/intranet.crt"
 	local estado="falta"
+	local -a nombres
 
-	[[ -f "$clave" ]] && estado="$(estado_del_certificado "$certificado")"
+	read -r -a nombres <<< "$(nombres_del_certificado "$CARPETA_DE_CONFIGURACION_PROPIA/sitios")"
+	(( ${#nombres[@]} > 0 )) || aborta "no encuentro ningun nombre en los sitios cifrados"
+
+	[[ -f "$clave" ]] && estado="$(estado_del_certificado "$certificado" "${nombres[@]}")"
 
 	case "$estado" in
 		vale)
@@ -49,10 +60,14 @@ prepara_el_certificado() {
 			;;
 		caduca)
 			informa "el certificado ha caducado o caduca en menos de $MARGEN_DEL_CERTIFICADO dias"
-			genera_el_certificado "$clave" "$certificado"
+			genera_el_certificado "$clave" "$certificado" "${nombres[@]}"
+			;;
+		nombres)
+			informa "al certificado le falta alguno de estos nombres: ${nombres[*]}"
+			genera_el_certificado "$clave" "$certificado" "${nombres[@]}"
 			;;
 		*)
-			genera_el_certificado "$clave" "$certificado"
+			genera_el_certificado "$clave" "$certificado" "${nombres[@]}"
 			;;
 	esac
 
@@ -77,11 +92,14 @@ readonly MARGEN_DEL_CERTIFICADO=30
 # Dice en que estado esta un certificado.
 #
 # $1 — la ruta del certificado.
+# $2… — opcional: los nombres que tiene que cubrir.
 # Devuelve:
 #   Escribe por la salida normal «falta», «ilegible», «caduca» (ha caducado o
-#   caduca dentro del margen) o «vale».
+#   caduca dentro del margen), «nombres» (le falta alguno de los nombres
+#   pedidos) o «vale».
 estado_del_certificado() {
 	local certificado="$1"
+	shift
 
 	if [[ ! -f "$certificado" ]]; then
 		echo "falta"
@@ -89,27 +107,72 @@ estado_del_certificado() {
 	# devuelve lo mismo si caduca que si no ha podido leer el fichero.
 	elif ! openssl x509 -noout -in "$certificado" >/dev/null 2>&1; then
 		echo "ilegible"
-	elif openssl x509 -noout -checkend $((MARGEN_DEL_CERTIFICADO * 86400)) \
+	elif ! openssl x509 -noout -checkend $((MARGEN_DEL_CERTIFICADO * 86400)) \
 			-in "$certificado" >/dev/null 2>&1; then
-		echo "vale"
-	else
 		echo "caduca"
+	elif ! cubre_los_nombres "$certificado" "$@"; then
+		echo "nombres"
+	else
+		echo "vale"
 	fi
+}
+
+# Dice si un certificado lleva todos los nombres pedidos.
+#
+# MIRA LOS NOMBRES ALTERNATIVOS Y NO EL CN. Los navegadores dejaron de mirar el
+# CN hace tiempo; un nombre que solo esta ahi es un nombre que no esta.
+#
+# $1 — la ruta del certificado.
+# $2… — los nombres.
+# Devuelve:
+#   0 si los lleva todos (o si no se pide ninguno), 1 si falta alguno.
+cubre_los_nombres() {
+	local certificado="$1" nombre alternativos
+	shift
+	alternativos="$(openssl x509 -noout -ext subjectAltName -in "$certificado" 2>/dev/null)"
+	for nombre in "$@"; do
+		# Se busca con la coma o el final detras, para que «intranet.test» no
+		# se de por presente porque este «docs.intranet.test».
+		[[ "$alternativos," == *"DNS:$nombre,"* ]] || return 1
+	done
+	return 0
+}
+
+# Saca los nombres que tiene que cubrir el certificado.
+#
+# SE LEEN DE LOS SITIOS, NO SE ESCRIBEN AQUI. Una lista en el guion se queda
+# atras el dia que alguien anade un nombre a un sitio. Se leen el ServerName y
+# los ServerAlias de los sitios cifrados, los que terminan en -ssl.conf; el
+# sitio por omision no cuenta, porque no tiene que responder a ningun nombre.
+#
+# $1 — la carpeta de los sitios del proyecto.
+# Devuelve:
+#   Escribe los nombres separados por espacios, sin repetir, en el orden en que
+#   aparecen.
+nombres_del_certificado() {
+	local carpeta="$1"
+	awk 'tolower($1) == "servername" || tolower($1) == "serveralias" {
+			for (i = 2; i <= NF; i++) if (!visto[$i]++) printf "%s ", $i
+		}' "$carpeta"/*-ssl.conf 2>/dev/null | sed 's/ $//'
 }
 
 # Genera el certificado de laboratorio y su clave.
 #
 # $1 — la ruta de la clave privada.
 # $2 — la ruta del certificado.
+# $3… — los nombres que tiene que cubrir. El primero va tambien en el CN.
 genera_el_certificado() {
 	local clave="$1" certificado="$2"
+	shift 2
+	local alternativos nombre
+	alternativos="$(for nombre in "$@"; do printf 'DNS:%s,' "$nombre"; done)"
 
 	informa "generando certificado de laboratorio..."
 	openssl req -x509 -nodes -days "$DIAS_DEL_CERTIFICADO" -newkey rsa:2048 \
 		-keyout "$clave" -out "$certificado" \
-		-subj "/CN=intranet.test" >/dev/null 2>&1 \
+		-subj "/CN=$1" -addext "subjectAltName=${alternativos%,}" >/dev/null 2>&1 \
 		|| aborta "no he podido generar el certificado"
-	informa "certificado generado, valido $DIAS_DEL_CERTIFICADO dias"
+	informa "certificado generado, valido $DIAS_DEL_CERTIFICADO dias, para: $*"
 }
 
 # Prepara el fichero de claves de la zona privada.

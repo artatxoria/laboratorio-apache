@@ -534,3 +534,58 @@ privada rechaza a quien viene de fuera.
 contenedor no tiene gestor de servicios. Y en esa familia el certificado de la
 distribución lo genera un servicio al primer arranque; en el contenedor hubo
 que generarlo a mano, y en una máquina real no debería hacer falta.
+
+### 32. El certificado lleva todos los nombres, en el campo que se mira — 19/12/2026
+
+**El problema, medido.** El guion generaba el certificado con un solo nombre,
+`intranet.test`, y sólo en el CN. `docs.intranet.test` y `www.intranet.test` no
+estaban: en dos nodos en contenedores, `curl` rechazaba los dos por nombre que
+no coincide. Y los navegadores de hoy no miran el CN, así que en ellos tampoco
+valía para `intranet.test`. El comentario de `020-docs-ssl.conf` decía que los
+dos sitios compartían certificado; lo compartían, pero no los cubría.
+
+**Lo que se hizo.** Los nombres se leen de los sitios cifrados —su `ServerName`
+y sus `ServerAlias`—, no se escriben en el guion, y van en el campo de nombres
+alternativos. Un certificado que ya existe y al que le falta alguno se
+regenera aunque no haya caducado: si no, el arreglo no llegaría a ninguna
+máquina ya montada hasta dentro de un año. Medido: con el certificado nuevo,
+los tres nombres dan 200 fiándose sólo de él.
+
+### 33. Sitio por omisión también en el 443 — 19/12/2026
+
+**El problema, medido.** El sitio aburrido sólo existía en el puerto 80. En el
+443, el primero que se leía era la intranet, así que `https://` con la
+dirección de la máquina la devolvía entera: lo que la decisión del orden
+alfabético dice evitar. En un Apache 2.4.66 en contenedores.
+
+**Lo que se hizo.** Un segundo bloque en `000-omision.conf`, en el 443, con el
+certificado del laboratorio: sin certificado no hay conexión cifrada que
+recoger. Medido: por la dirección, el 443 devuelve el sitio aburrido.
+
+**Lo que queda, en la familia Red Hat.** Allí `ssl.conf` trae su propio sitio
+en el 443, sin nombre, y Apache le da el de la máquina. Medido en Rocky 9: por
+una dirección cualquiera, antes salía la intranet y ahora el sitio aburrido;
+por la dirección propia de la máquina sale, antes y ahora, la página de prueba
+de la distribución. No es la intranet, y quitarlo sería editar un fichero de
+la distribución que también abre el puerto 443. Se deja así y se dice.
+
+### 34. Varios dominios detrás del reparto: el nombre viaja — 19/12/2026
+
+**El problema, medido.** `docs.intranet.test` no se repartía: se servía del
+disco del nodo que la recibía. Seis peticiones, las seis a nodo-a. La misma
+carpeta, pedida como `intranet.test/documentacion`, sí se repartía.
+
+**Por qué no bastaba con apuntarla al grupo.** El que reparte pide a los de
+detrás con el nombre del nodo, no con el que escribió el visitante, y en el
+8080 había un solo sitio. Con un dominio daba igual; con dos, los de detrás no
+pueden saber cuál sirven.
+
+**Lo que se hizo.** `ProxyPreserveHost On` en los dos sitios cifrados, para que
+el nombre viaje; la documentación se la pide al mismo grupo que la intranet; y
+en el 8080, un sitio por nombre, con la intranet primero porque el primero se
+queda lo que no encaja. Medido con dos nodos: los dos nombres se reparten tres
+y tres, y la zona privada sigue dando 403 desde fuera y 200 desde la red.
+
+**Lo que vigila el banco.** Un nombre nuevo que se reparta sin sitio detrás
+saldría como la intranet, sin un error. `pruebas/prueba_los_dominios.sh` lo
+comprueba para cada sitio cifrado que reparte.

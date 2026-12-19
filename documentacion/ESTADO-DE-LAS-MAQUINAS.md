@@ -27,8 +27,12 @@ los usa. Están declarados en `nodos.conf`.
 
 | nombre | lo atiende | qué es |
 |---|---|---|
-| `intranet.test` | nodo-a | la intranet |
-| `docs.intranet.test` | nodo-a | su documentación |
+| `intranet.test` | nodo-a, que la reparte | la intranet |
+| `docs.intranet.test` | nodo-a, que la reparte | su documentación |
+
+Los dos nombres llegan a nodo-a, y los dos se reparten entre los dos nodos: el
+nombre pedido viaja hasta detrás, y cada nodo tiene un sitio para cada uno en
+el 8080. El certificado lleva los dos, más `www.intranet.test`.
 
 La terminación `.test` está reservada para pruebas a propósito: nunca va a
 existir como dominio real, así que nada de lo que se monte aquí puede chocar con
@@ -92,12 +96,12 @@ lee por orden alfabético.
 
 | fichero | puerto | qué hace |
 |---|---|---|
-| `000-omision.conf` | 80 | el sitio por omisión: contesta a lo que no encaja |
+| `000-omision.conf` | 80 y 443 | el sitio por omisión: contesta a lo que no encaja |
 | `010-intranet.conf` | 80 | sólo redirige al cifrado |
 | `010-intranet-ssl.conf` | 443 | la intranet, y **no sirve del disco**: se lo pide al grupo |
 | `020-docs.conf` | 80 | sólo redirige al cifrado |
-| `020-docs-ssl.conf` | 443 | la documentación, servida del disco |
-| `030-backend.conf` | 8080 | lo que cada nodo sirve para el grupo |
+| `020-docs-ssl.conf` | 443 | la documentación, y tampoco sirve del disco: se la pide al grupo |
+| `030-backend.conf` | 8080 | lo que cada nodo sirve para el grupo: un sitio por nombre |
 
 ### El reparto
 
@@ -123,8 +127,12 @@ comprobación de sintaxis, además, dice que todo está bien.
 /etc/ssl/private/intranet.key     la clave privada, permisos 600
 /etc/ssl/certs/intranet.crt       el certificado, de laboratorio: 365 días,
                                   y se renueva al pasar el guion si le quedan
-                                  menos de 30
+                                  menos de 30 o si le falta algún nombre
 ```
+
+El certificado lleva **todos los nombres de los sitios cifrados**, que el guion
+lee de los propios sitios, en el campo de nombres alternativos: es el que miran
+los navegadores.
 
 El proyecto pone esos permisos **y después comprueba que se los ha puesto**. Si
 no cuadran, se detiene.
@@ -176,6 +184,9 @@ En este orden, que es el de lo más barato a lo más caro:
 
 1. **¿Qué contesta cada dirección?** Si la dirección de la máquina devuelve la
    página de bienvenida de la distribución, su sitio por omisión sigue activo.
+   Con una excepción conocida: en la familia Red Hat, la dirección propia de la
+   máquina con `https` la recoge el sitio que trae `ssl.conf`, y devuelve la
+   página de prueba de la distribución. Ver la decisión 33.
 2. **¿Qué dice el registro de errores?** Antes que cualquier otra cosa. Buscar
    un fallo del servidor en el registro de acceso es la forma más habitual de
    concluir que ahí no pone nada.
