@@ -59,6 +59,7 @@ if command -v apt-get >/dev/null 2>&1; then
 	readonly CARPETA_DE_CONFIGURACION="/etc/apache2"
 	readonly CARPETA_DE_DISPONIBLES="/etc/apache2/conf-available"
 	readonly CARPETA_DE_SITIOS="/etc/apache2/sites-available"
+	readonly CARPETA_DE_REGISTROS="/var/log/apache2"
 elif command -v dnf >/dev/null 2>&1 || command -v yum >/dev/null 2>&1; then
 	readonly FAMILIA="red-hat"
 	# EL GESTOR CONCRETO TAMBIEN SE AVERIGUA, porque dentro de esta familia hay
@@ -78,7 +79,14 @@ elif command -v dnf >/dev/null 2>&1 || command -v yum >/dev/null 2>&1; then
 	readonly CARPETA_DE_DISPONIBLES="/etc/httpd/conf.d"
 	# En esta familia los sitios tampoco tienen carpeta propia: van en conf.d.
 	readonly CARPETA_DE_SITIOS="/etc/httpd/conf.d"
+	readonly CARPETA_DE_REGISTROS="/var/log/httpd"
 else
 	printf '\n  ERROR: no reconozco esta distribucion: no hay ni apt-get ni dnf.\n\n' >&2
 	exit 1
 fi
+
+# El fichero de claves de la zona privada. FUERA DE LO QUE EL SERVIDOR PUBLICA,
+# en la carpeta de configuracion de cada familia. Lo crea cifrado.sh y lo lee
+# zona-privada.conf, que lo recibe por la variable que escribe configuracion.sh:
+# por eso esta aqui y no repetido en los dos sitios.
+readonly FICHERO_DE_CLAVES="$CARPETA_DE_CONFIGURACION/claves-intranet"

@@ -462,3 +462,75 @@ eso se lee el fichero antes de preguntarla.
 
 **Y está probado** con el banco `pruebas/prueba_la_segunda_pasada.sh`, junto con
 la decisión 26.
+
+### 28. Las contraseñas con bcrypt, y en los dos nodos — 19/12/2026
+
+**El problema, en dos partes.** Las instrucciones del proyecto daban la orden
+`htpasswd` sin opciones, y sin opciones usa una variante de MD5, que es su valor
+por omisión desde Apache 2.2.18; el manual de Apache da por seguro bcrypt, con
+`-B`. Y daban una sola orden, cuando desde el reparto de carga la zona privada
+la sirven los dos nodos, cada uno con su fichero: un usuario dado de alta sólo
+en uno no entra cuando el reparto lo manda al otro.
+
+**Lo que se hizo.** Las tres instrucciones —el mensaje del guion,
+`zona-privada.conf` e `INSTALACION.md`— dicen ahora `-B` y «en los dos nodos».
+Y el guion, en cada pasada, cuenta los usuarios del fichero, para que se pueda
+comparar entre los dos nodos, y avisa de los que estén cifrados con MD5: cambiar
+la instrucción no arregla a los que ya se dieron de alta con la antigua.
+
+**Por qué no se copia el fichero de un nodo a otro.** Es el precio de no
+versionar los secretos: no viajan con el proyecto, así que hay que llevarlos a
+cada máquina. El guion no puede hacerlo sin pedir una contraseña por la
+conexión, y la herramienta de réplica sólo copia carpetas del usuario.
+
+### 29. La zona privada sabe quién pide de verdad — 19/12/2026
+
+**El problema, medido.** La zona privada exige contraseña y, a la vez, venir de
+la red del laboratorio. Desde que hay reparto, la petición llega al sitio de
+detrás desde el nodo que reparte, que está en esa red, así que la segunda
+condición se cumplía siempre. Medido en un contenedor con Apache 2.4.66: desde
+fuera de la red y con contraseña, la zona privada contestaba 200. No daba ningún
+síntoma, porque la contraseña se seguía pidiendo.
+
+**Lo que se hizo.** `mod_remoteip` en el sitio de detrás: cree la dirección que
+le pasa el que reparte en `X-Forwarded-For`, y sólo si se la pasa él. Medido
+después: desde fuera, 403, también con una cabecera falsificada; desde la red y
+con contraseña, 200; sin contraseña, 401.
+
+**Por qué `RemoteIPInternalProxy` y no `RemoteIPTrustedProxy`.** La segunda no
+acepta como cliente una dirección privada, y en el laboratorio todos los
+clientes lo son.
+
+**Lo que queda.** La dirección del que reparte está escrita en
+`030-backend.conf`, como la de la red en `zona-privada.conf`. Si cambia
+`nodos.conf`, hay que cambiarla allí también.
+
+### 30. El comentario del cifrado dice cómo está ahora — 19/12/2026
+
+`zona-privada.conf` decía que la contraseña viajaba legible «hasta que el
+capítulo del cifrado ponga HTTPS». Ya está puesto: el puerto 80 sólo redirige.
+Ahora dice por dónde viaja de verdad, incluido el tramo sin cifrar entre el que
+reparte y los de detrás, que es aceptable en una red controlada y lo primero que
+hay que revisar si deja de serlo.
+
+### 31. Las rutas que cambian con la familia las escribe el guion — 19/12/2026
+
+**El problema, medido.** Los ficheros de configuración usaban la variable
+`APACHE_LOG_DIR`, que sólo existe en la familia Debian, y el fichero de claves
+con su ruta de Debian. En un contenedor con Rocky Linux 9 la comprobación de
+sintaxis fallaba. Nadie lo había visto porque el banco de las familias prueba
+los guiones, no la configuración, y el proyecto decía de esa rama que estaba
+«probada en seco».
+
+**Lo que se hizo.** El guion escribe en cada máquina
+`00-rutas-de-esta-maquina.conf`, con el fichero de claves y, en la familia Red
+Hat, la carpeta de los registros. Empieza por `00-` para leerse antes que el
+resto, también en la familia Red Hat, donde la configuración y los sitios
+comparten carpeta. Medido en Rocky 9 con Apache 2.4.62: pasa la comprobación,
+arranca, sirve el sitio de detrás y el de delante por el reparto, y la zona
+privada rechaza a quien viene de fuera.
+
+**Lo que no se ha hecho.** Pasar el guion entero en una máquina Red Hat: el
+contenedor no tiene gestor de servicios. Y en esa familia el certificado de la
+distribución lo genera un servicio al primer arranque; en el contenedor hubo
+que generarlo a mano, y en una máquina real no debería hacer falta.

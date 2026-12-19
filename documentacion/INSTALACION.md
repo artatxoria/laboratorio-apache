@@ -12,8 +12,9 @@ Dos instalaciones limpias de Linux, de la familia Debian o de la familia Red
 Hat. Da igual si son dos equipos, dos máquinas virtuales o dos contenedores con
 sistema completo: el proyecto no supone nada de eso.
 
-Si son de la familia Red Hat, ten presente que esa rama está probada en seco y
-no sobre una máquina: lee la advertencia del `LEEME.md` antes de empezar.
+Si son de la familia Red Hat, ten presente que de esa rama la configuración
+está medida en un contenedor, pero el guion entero no se ha pasado nunca sobre
+una máquina: lee la advertencia del `LEEME.md` antes de empezar.
 
 Lo único que importa es que **las dos se vean por red**. En el laboratorio de
 referencia están en una red aislada, con las direcciones `192.168.56.11` y
@@ -99,11 +100,20 @@ porqué está en `DECISIONES.md`, en la decisión sobre el orden alfabético.
 ## Después: la zona privada
 
 El fichero de claves se crea **vacío**, así que la zona privada no deja entrar a
-nadie hasta que añadas a alguien:
+nadie hasta que añadas a alguien. **En los dos nodos**, porque detrás del reparto
+los dos la sirven, y un usuario que sólo esté en uno no entrará cuando le toque
+el otro:
 
 ```bash
-sudo htpasswd /etc/apache2/claves-intranet <usuario>
+sudo htpasswd -B /etc/apache2/claves-intranet <usuario>
 ```
+
+En la familia Red Hat el fichero es `/etc/httpd/claves-intranet`.
+
+**Con `-B`**, que cifra con bcrypt. Sin opciones, `htpasswd` usa una variante de
+MD5, que es su valor por omisión. Si ya diste de alta a alguien sin `-B`, el
+guion lo avisa en la siguiente pasada: vuelve a darlo de alta con la orden de
+arriba.
 
 Si no tienes esa orden, está en el paquete `apache2-utils` en la familia Debian
 y en `httpd-tools` en la familia Red Hat.

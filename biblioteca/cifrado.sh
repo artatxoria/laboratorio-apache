@@ -122,8 +122,15 @@ genera_el_certificado() {
 #
 # Y LOS PERMISOS SE COMPRUEBAN DESPUES DE PONERLOS, que es la costumbre del
 # proyecto: lo que no se comprueba no esta hecho.
+#
+# HAY UN FICHERO EN CADA NODO, y es el precio de no versionarlo: detras del
+# reparto, los dos sirven la zona privada, y un usuario dado de alta solo en
+# uno no entra cuando el reparto lo manda al otro. El guion no puede llevarlo
+# de un nodo a otro sin pedir una contrasena por la conexion, asi que lo
+# recuerda en cada pasada con el numero de usuarios, que es lo que se puede
+# comparar a simple vista entre los dos.
 prepara_las_claves() {
-	local fichero="$CARPETA_DE_CONFIGURACION/claves-intranet"
+	local fichero="$FICHERO_DE_CLAVES"
 	local grupo permisos
 	grupo="$(usuario_del_servidor)"
 
@@ -132,7 +139,6 @@ prepara_las_claves() {
 	else
 		: > "$fichero"
 		informa "creado vacio: $fichero"
-		informa "anade a quien tenga que entrar:  htpasswd $fichero <usuario>"
 		if ! command -v htpasswd >/dev/null 2>&1; then
 			if [[ "$FAMILIA" == "debian" ]]; then
 				advierte "no tienes htpasswd; esta en el paquete apache2-utils"
@@ -152,4 +158,38 @@ prepara_las_claves() {
 		aborta "el fichero de claves tiene permisos $permisos y deberia tener 640"
 	fi
 	informa "fichero de claves con permisos correctos: lo lee el servidor y nadie mas"
+
+	revisa_las_claves "$fichero"
+}
+
+# Cuenta los usuarios del fichero de claves y mira con que estan cifrados.
+#
+# POR QUE SE MIRA EL CIFRADO: htpasswd, sin opciones, usa una variante de MD5,
+# que es su valor por omision desde la version 2.2.18. Con -B usa bcrypt, que
+# es lo que el manual de Apache da por seguro. Las instrucciones del proyecto
+# decian la orden sin -B, asi que puede haber usuarios dados de alta con MD5,
+# y eso no lo arregla cambiar la instruccion: hay que volver a darlos de alta.
+#
+# SOLO SE LEE EL PRINCIPIO DE CADA LINEA, que es lo que dice el metodo. El
+# resto no se escribe en ningun sitio.
+#
+# $1 — el fichero de claves.
+revisa_las_claves() {
+	local fichero="$1"
+	local usuarios con_md5
+
+	usuarios="$(grep -c ':' "$fichero" || true)"
+	con_md5="$(grep -c ':\$apr1\$' "$fichero" || true)"
+
+	if (( usuarios == 0 )); then
+		informa "la zona privada no deja entrar a nadie todavia; para dar de alta:"
+		informa "    sudo htpasswd -B $fichero <usuario>     EN LOS DOS NODOS"
+	else
+		informa "usuarios en la zona privada: $usuarios; tienen que ser los mismos en los dos nodos"
+	fi
+
+	if (( con_md5 > 0 )); then
+		advierte "$con_md5 usuarios de la zona privada estan cifrados con MD5" \
+			"vuelve a darlos de alta con: sudo htpasswd -B $fichero <usuario>"
+	fi
 }

@@ -33,13 +33,15 @@ El laboratorio de referencia es Ubuntu Server 26.04 con Apache 2.4.66. Los
 números exactos y por qué no coinciden con la versión del proyecto están en
 `documentacion/observaciones/version-anotada.txt`.
 
-**La familia Red Hat está escrita y probada en seco, no en una máquina.** Cada
-módulo tiene su rama para ella y se ha comprobado con las órdenes simuladas
-—`bash pruebas/prueba_las_familias.sh`, siete casos; los otros dos
-bancos de `pruebas/` son el de los avisos y la rotación y el de la segunda
-pasada—, pero el proyecto no se ha
-pasado nunca sobre un Red Hat de verdad. Lo que se sabe de esa mitad es lo que
-dice el código y lo que dice el banco, no lo que ha salido de ejecutarla.
+**La familia Red Hat está probada a medias, y conviene saber qué mitad.** Los
+guiones tienen su rama para ella y se han comprobado con órdenes simuladas
+—`bash pruebas/prueba_las_familias.sh`, siete casos—. La configuración se ha
+medido en un contenedor con Rocky Linux 9 y Apache 2.4.62: pasa la
+comprobación de sintaxis, arranca y sirve los dos sitios y la zona privada
+(decisión 31). Hasta el 19/12/2026 **no la pasaba**, porque llevaba rutas de
+Debian, y nadie lo había visto porque el banco solo probaba los guiones. Lo que
+sigue sin hacerse es pasar el guion entero sobre una máquina Red Hat con su
+gestor de servicios, que el contenedor no tiene.
 
 ## Uso
 

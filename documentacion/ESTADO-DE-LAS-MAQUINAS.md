@@ -133,10 +133,31 @@ no cuadran, se detiene.
 
 ```
 /etc/apache2/claves-intranet      permisos 640, lo lee el servidor y nadie más
+                                  (/etc/httpd/claves-intranet en la familia Red Hat)
 ```
 
 **Se crea vacío.** Hasta que no se añada a alguien, no entra nadie. Está fuera
-de lo que el servidor publica a propósito.
+de lo que el servidor publica a propósito. Los usuarios se cifran con bcrypt
+(`htpasswd -B`), y el guion avisa de los que estén con MD5.
+
+**Hay uno en cada nodo, y tienen que tener los mismos usuarios**: detrás del
+reparto, los dos sirven la zona privada. El guion dice en cada pasada cuántos
+usuarios hay, para compararlo entre los dos.
+
+**Pide las dos cosas, contraseña y venir de la red del laboratorio**, y la
+segunda sólo vale porque el sitio de detrás sabe quién pide de verdad
+(`mod_remoteip`, en `030-backend.conf`). Sin eso, toda petición parecería venir
+del nodo que reparte.
+
+### Rutas de esta máquina
+
+```
+00-rutas-de-esta-maquina.conf     en la carpeta de configuraciones; lo genera
+                                  el guion y no está en el proyecto
+```
+
+Las dos rutas que cambian de una familia a otra: el fichero de claves y, en la
+familia Red Hat, la carpeta de los registros.
 
 ### Registros
 

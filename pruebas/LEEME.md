@@ -1,12 +1,13 @@
 # Las pruebas del proyecto
 
-Tres bancos, con siete, nueve y nueve casos. Se pasan desde la raíz del
-proyecto y no necesitan máquinas, ni privilegios, ni Apache instalado:
+Cuatro bancos, con siete, nueve, nueve y cinco casos. Se pasan desde la raíz
+del proyecto y no necesitan máquinas, ni privilegios, ni Apache instalado:
 
 ```bash
 bash pruebas/prueba_las_familias.sh
 bash pruebas/prueba_los_avisos.sh
 bash pruebas/prueba_la_segunda_pasada.sh
+bash pruebas/prueba_los_secretos.sh
 ```
 
 Dice `CORRECTO` o `FALLA` por caso, imprime el recuento y termina mal si falla
@@ -81,6 +82,16 @@ certificados se generan con el openssl de verdad. **No demuestra** que
 `a2disconf` y `a2dissite` desactiven de verdad, ni la llamada desde
 `inicio.sh`: eso lo dice la máquina al pasar el guion. Contra la versión
 anterior falla entero, porque las funciones que prueba no existían.
+
+## El cuarto banco: los secretos
+
+Cinco casos, de las decisiones 28 y 31: que el guion cuente los usuarios de la
+zona privada y recuerde que tienen que estar en los dos nodos, que avise de los
+cifrados con MD5, y que el fichero de rutas defina lo que toca en cada familia.
+
+**Lo que no prueba**, y se midió aparte con Apache de verdad en contenedores:
+que la zona privada rechace a quien viene de fuera de la red (decisión 29) y
+que la configuración pase y sirva en la familia Red Hat (decisión 31).
 
 ## Cómo lo prueba sin máquinas
 

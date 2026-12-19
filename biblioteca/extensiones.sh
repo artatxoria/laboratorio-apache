@@ -35,8 +35,12 @@ activa_los_modulos() {
 	# es un descuido: es el metodo por omision, el grupo se crea con el antes
 	# de que el ProxySet lo cambie, y sin su modulo EL SERVIDOR NO ARRANCA. La
 	# comprobacion de sintaxis, ademas, dice que todo esta bien.
+	#
+	# remoteip ES EL QUE HACE QUE LA ZONA PRIVADA SEPA QUIEN PIDE: detras del
+	# reparto, sin el, toda peticion parece venir del nodo que reparte. Ver
+	# 030-backend.conf.
 	local modulos=(headers deflate expires status ssl proxy proxy_http
-		proxy_balancer lbmethod_byrequests lbmethod_bybusyness)
+		proxy_balancer lbmethod_byrequests lbmethod_bybusyness remoteip)
 
 	if [[ "$FAMILIA" != "debian" ]]; then
 		informa "en esta familia los modulos se cargan desde conf.modules.d"

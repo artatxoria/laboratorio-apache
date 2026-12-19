@@ -37,6 +37,7 @@ instala_la_configuracion() {
 
 	retira_lo_que_ya_no_esta "$lista" "$CARPETA_DE_DISPONIBLES" "$origen" \
 		a2disconf "$RAIZ_DEL_LABORATORIO/$nodo/copias"
+	escribe_las_rutas_de_esta_maquina
 
 	for fichero in "$origen"/*.conf; do
 		nombre="$(basename "$fichero")"
@@ -53,6 +54,49 @@ instala_la_configuracion() {
 	[[ "$FAMILIA" == "debian" ]] && informa "configuraciones activadas con a2enconf"
 	apunta_lo_instalado "$lista" "$origen"
 	return 0
+}
+
+# Nombre del fichero con las rutas de esta maquina. EMPIEZA POR «00-» para
+# leerse antes que cualquier otro del proyecto: en la familia Red Hat la
+# configuracion y los sitios comparten carpeta y se leen por orden alfabetico,
+# y el guion «-» ordena antes que «0», asi que va incluso antes de 000-omision.
+readonly FICHERO_DE_RUTAS="00-rutas-de-esta-maquina.conf"
+
+# Escribe las rutas que cambian de una familia a otra, para que la
+# configuracion del proyecto las use sin escribirlas.
+#
+# POR QUE HACE FALTA: los ficheros .conf del proyecto son los mismos en todas
+# las maquinas, y dos rutas no lo son. La carpeta de los registros la daba la
+# variable APACHE_LOG_DIR, que solo existe en la familia Debian; y el fichero
+# de claves estaba escrito con su ruta de Debian. En la familia Red Hat la
+# configuracion no habria pasado la comprobacion de sintaxis.
+#
+# SE GENERA EN LA MAQUINA Y NO ESTA EN EL PROYECTO, como el certificado: lo
+# que contiene es una respuesta de esta maquina, no una decision del proyecto.
+# Por eso tampoco entra en la lista de lo instalado.
+#
+# EN LA FAMILIA DEBIAN NO SE DEFINE APACHE_LOG_DIR: ya la da su envoltorio de
+# arranque, y redefinirla aqui seria tapar la de la distribucion.
+escribe_las_rutas_de_esta_maquina() {
+	local destino="$CARPETA_DE_DISPONIBLES/$FICHERO_DE_RUTAS"
+
+	{
+		printf '# Generado por el guion del laboratorio en cada pasada. No se edita:
+'
+		printf '# lo que se cambie aqui se pierde en la siguiente.
+'
+		printf 'Define CLAVES_DE_LA_INTRANET %s
+' "$FICHERO_DE_CLAVES"
+		if [[ "$FAMILIA" != "debian" ]]; then
+			printf 'Define APACHE_LOG_DIR %s
+' "$CARPETA_DE_REGISTROS"
+		fi
+	} > "$destino"
+
+	if [[ "$FAMILIA" == "debian" ]]; then
+		a2enconf "${FICHERO_DE_RUTAS%.conf}" >/dev/null 2>&1 || true
+	fi
+	informa "rutas de esta maquina escritas en $FICHERO_DE_RUTAS"
 }
 
 # Apunta que ficheros ha puesto el proyecto en la maquina.
