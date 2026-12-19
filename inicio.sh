@@ -95,7 +95,14 @@ main() {
 	# puerto 80 acepta conexiones en esta maquina: nadie ha pedido una pagina,
 	# ni mirado el 443 o el 8080, ni probado desde fuera. Eso es lo que pide la
 	# linea siguiente, y por eso va despues.
-	printf '\n  Nodo «%s» preparado: Apache instalado, servicio activo y puerto 80 aceptando conexiones.\n' "$nodo"
+	# LOS AVISOS SE REPITEN AQUI, que es donde se mira. Y si los hay, el mensaje
+	# lo dice: un nodo con una comprobacion de seguridad sin hacer no se anuncia
+	# con la misma frase que uno al que no le falta nada.
+	if repite_los_avisos; then
+		printf '\n  Nodo «%s» preparado: Apache instalado, servicio activo y puerto 80 aceptando conexiones.\n' "$nodo"
+	else
+		printf '\n  Nodo «%s» preparado, CON AVISOS PENDIENTES: Apache instalado, servicio activo y puerto 80 aceptando conexiones.\n' "$nodo"
+	fi
 	printf '  Compruebalo desde el navegador: http://%s\n\n' "$nodo"
 }
 

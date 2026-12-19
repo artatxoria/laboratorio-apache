@@ -117,7 +117,7 @@ comprueba_los_permisos_de_la_configuracion() {
 	usuario="$(usuario_del_servidor)"
 
 	if ! id "$usuario" >/dev/null 2>&1; then
-		informa "AVISO: no existe el usuario '$usuario': no puedo comprobar los permisos"
+		advierte "no existe el usuario '$usuario': no puedo comprobar los permisos"
 		return 0
 	fi
 
@@ -143,9 +143,9 @@ comprueba_los_permisos_de_la_configuracion() {
 	# tercera se contaba como la primera, que es la peor manera de equivocarse
 	# en una comprobacion de seguridad.
 	if (( estado != 0 )); then
-		informa "AVISO: no he podido comprobar del todo $CARPETA_DE_CONFIGURACION"
-		informa "       la busqueda como '$usuario' termino con estado $estado"
-		informa "       no des esta comprobacion por pasada: repitela a mano"
+		advierte "no he podido comprobar del todo los permisos de $CARPETA_DE_CONFIGURACION" \
+			"la busqueda como '$usuario' termino con estado $estado" \
+			"no des esta comprobacion por pasada: repitela a mano"
 		return 0
 	fi
 

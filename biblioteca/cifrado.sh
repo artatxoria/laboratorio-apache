@@ -75,9 +75,9 @@ prepara_las_claves() {
 		informa "anade a quien tenga que entrar:  htpasswd $fichero <usuario>"
 		if ! command -v htpasswd >/dev/null 2>&1; then
 			if [[ "$FAMILIA" == "debian" ]]; then
-				informa "AVISO: no tienes htpasswd; esta en el paquete apache2-utils"
+				advierte "no tienes htpasswd; esta en el paquete apache2-utils"
 			else
-				informa "AVISO: no tienes htpasswd; esta en el paquete httpd-tools"
+				advierte "no tienes htpasswd; esta en el paquete httpd-tools"
 			fi
 		fi
 	fi

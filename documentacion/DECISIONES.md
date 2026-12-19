@@ -381,3 +381,44 @@ escribir la petición a mano sobre la conexión; y aun así se pediría desde de
 de la máquina, que es justo lo que no ve un cortafuegos ni un nombre mal
 resuelto. Se prefirió que el guion diga con exactitud lo que mira y deje lo
 demás a quien está delante.
+
+### 24. Los avisos se repiten al final — 19/12/2026
+
+**El problema.** Un aviso es algo que queda pendiente y no para el guion: una
+comprobación de permisos que no ha podido hacerse, una pieza que falta. Salían
+en el momento en que ocurrían, a mitad de un recorrido largo de mensajes, y el
+guion terminaba igual, anunciando el nodo preparado. Quien leyera sólo el final
+—que es lo que se hace con un guion que acaba sin error— no se enteraba de que
+una comprobación de seguridad no había llegado a hacerse.
+
+**Lo que se hizo.** Una función nueva en `biblioteca/aviso.sh`, `advierte`, que
+escribe el aviso y lo apunta. Al final, `inicio.sh` los repite con su recuento
+y, si los hay, el mensaje de nodo preparado lo dice. Todos los avisos del
+proyecto pasan ahora por ella.
+
+**Lo que queda abierto.** La comprobación de permisos, cuando no ha podido
+terminar, sigue avisando en lugar de detenerse. Ante la duda en una comprobación
+de seguridad, detenerse sería el lado barato; se ha dejado así porque el resto
+del montaje no depende de esa respuesta y ahora el aviso ya no se pierde, pero
+es una decisión discutible y queda dicho.
+
+### 25. La rotación se comprueba entera, no sólo su regla — 19/12/2026
+
+**Sustituye en parte a la 18**, que decía «comprobar que la pieza que ya hay
+funciona». Lo que se comprobaba era menos: que existiera la regla en
+`/etc/logrotate.d`, y con eso se anunciaba que la rotación la llevaba el
+sistema. Esa regla la trae el paquete de Apache, no el de logrotate, así que
+puede estar en una máquina donde nadie la lee.
+
+**Lo que se hizo.** La función hace ahora las comprobaciones de
+`observaciones/quien-rota-los-registros.txt`: que la regla exista, que logrotate
+esté instalado, que la acepte en un ensayo en seco (`-d`, que no toca nada) y
+que algo lo lance, el temporizador del sistema o la tarea diaria. Si falta algo,
+avisa; no monta nada, por lo mismo que decía la 18.
+
+**Lo que sigue sin comprobarse, y se dice en el mensaje.** Que haya rotado ya.
+En un nodo recién montado todavía no le ha tocado, así que exigirlo daría un
+aviso falso cada vez.
+
+**Y está probado** con el banco `pruebas/prueba_los_avisos.sh`, que contra la
+versión anterior de la función falla en los seis casos de la rotación.

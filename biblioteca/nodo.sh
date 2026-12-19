@@ -53,8 +53,8 @@ comprueba_la_identidad() {
 	if [[ "$real" == "$declarado" ]]; then
 		informa "identidad confirmada: este nodo es '$declarado'"
 	else
-		informa "AVISO: dices '$declarado' y el sistema se llama '$real'"
-		informa "       si la via elegida no cambia el nombre del sistema, es normal"
+		advierte "dices '$declarado' y el sistema se llama '$real'" \
+			"si la via elegida no cambia el nombre del sistema, es normal"
 	fi
 }
 

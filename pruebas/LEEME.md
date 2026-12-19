@@ -1,10 +1,11 @@
 # Las pruebas del proyecto
 
-Un banco, con siete casos. Se pasa desde la raíz del proyecto y no necesita
-máquinas, ni privilegios, ni Apache instalado:
+Dos bancos, con siete y nueve casos. Se pasan desde la raíz del proyecto y no
+necesitan máquinas, ni privilegios, ni Apache instalado:
 
 ```bash
 bash pruebas/prueba_las_familias.sh
+bash pruebas/prueba_los_avisos.sh
 ```
 
 Dice `CORRECTO` o `FALLA` por caso, imprime el recuento y termina mal si falla
@@ -30,6 +31,33 @@ Los siete casos son éstos:
 que arrastraba la función que instala Apache, los dos del mismo origen: preguntar
 e instalar con las órdenes de una familia sin mirar en cuál se está. El relato
 completo es la decisión 21 de `../documentacion/DECISIONES.md`.
+
+## El segundo banco: los avisos y la rotación
+
+Nueve casos, de dos correcciones que se hicieron juntas el 19/12/2026 y que
+cuentan las decisiones 24 y 25 de `../documentacion/DECISIONES.md`:
+
+| Caso | Lo que comprueba |
+|---|---|
+| Sin avisos | Que el final no repita nada |
+| Dos avisos | Que se apunten y se repitan al final, con el recuento |
+| Aviso con detalle | Que al final vaya sólo la línea principal |
+| Sin regla de rotación | Que avise sin afirmar que no la hay |
+| Regla sin logrotate | Que avise de que nadie la lee |
+| Regla que logrotate no acepta | Que avise y diga cómo repasarla |
+| Regla válida que nada lanza | Que avise |
+| Todo en orden, con temporizador | Que lo diga sin avisos |
+| Todo en orden, con la tarea diaria | Que lo diga sin avisos |
+
+Cada caso carga los módulos en un intérprete aparte, con un PATH donde sólo
+están un `logrotate` y un `systemctl` falsos que contestan lo que el caso pide,
+y con las rutas de las reglas y de la tarea diaria apuntando a una carpeta
+temporal. **No demuestra** que logrotate acepte de verdad la regla de la
+distribución ni que el temporizador funcione: eso lo dice la máquina al pasar
+el guion.
+
+Contra la versión anterior de la comprobación de la rotación fallan los seis
+casos de la rotación.
 
 ## Cómo lo prueba sin máquinas
 

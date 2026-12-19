@@ -35,7 +35,8 @@ números exactos y por qué no coinciden con la versión del proyecto están en
 
 **La familia Red Hat está escrita y probada en seco, no en una máquina.** Cada
 módulo tiene su rama para ella y se ha comprobado con las órdenes simuladas
-—`bash pruebas/prueba_las_familias.sh`, siete casos—, pero el proyecto no se ha
+—`bash pruebas/prueba_las_familias.sh`, siete casos; el otro banco de
+`pruebas/` es el de los avisos y la rotación—, pero el proyecto no se ha
 pasado nunca sobre un Red Hat de verdad. Lo que se sabe de esa mitad es lo que
 dice el código y lo que dice el banco, no lo que ha salido de ejecutarla.
 

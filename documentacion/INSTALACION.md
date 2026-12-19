@@ -73,6 +73,11 @@ habilitado, los módulos que activa y los que ya estaban activos, el certificado
 el fichero de claves, la configuración y los sitios, las dos comprobaciones de
 seguridad, la rotación de los registros, y la recarga en caliente.
 
+**Si termina con avisos pendientes, los repite al final** y el mensaje de nodo
+preparado lo dice. Un aviso no para el guion, pero tampoco es un paso dado: es
+algo que queda por resolver a mano, como una comprobación de permisos que no ha
+podido hacerse o una rotación de registros que nadie lanza.
+
 **Si para, para por algo.** Todo lo que aborta está escrito para abortar: unos
 permisos que dejarían la configuración a merced del servidor, una configuración
 que no pasa la comprobación de sintaxis, o un servidor que no contesta aunque el

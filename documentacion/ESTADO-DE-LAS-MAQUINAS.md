@@ -138,7 +138,8 @@ Donde la distribución los pone, y de dónde sale esa ruta, en
 saber sacarla en una máquina que haya montado otro.
 
 **La rotación la lleva el mecanismo del sistema** y el proyecto no monta otra:
-sólo comprueba que está y lo dice. Dos mecanismos a la vez hacen desaparecer las
+sólo comprueba que la regla está, que logrotate la lee y la acepta, y que algo
+lo lanza, y lo dice. Dos mecanismos a la vez hacen desaparecer las
 trazas sin un solo mensaje de error.
 
 ## Qué comprobar cuando algo no cuadra

@@ -1,7 +1,7 @@
 #!/bin/bash
 #
-# aviso.sh — los dos modos que tiene el proyecto de dirigirse a quien lo
-# ejecuta: contar un paso, o parar.
+# aviso.sh — los tres modos que tiene el proyecto de dirigirse a quien lo
+# ejecuta: contar un paso, avisar de algo que queda pendiente, o parar.
 #
 # POR QUE ES UN MODULO Y NO DOS LINEAS EN CADA GUION: estaba escrito cuatro
 # veces, una en cada guion del proyecto, y cuatro copias de lo mismo son cuatro
@@ -35,6 +35,53 @@ readonly BIBLIOTECA_AVISO="cargado"
 # $* — el texto del mensaje.
 informa() {
 	printf '  · %s\n' "$*" >&"$SALIDA_DE_LOS_AVISOS"
+}
+
+# Los avisos de esta ejecucion, para repetirlos al final.
+#
+# NO ES DE SOLO LECTURA, a diferencia del resto de lo que declaran los modulos:
+# se va llenando mientras el guion avanza.
+AVISOS_PENDIENTES=()
+
+# Escribe un aviso y lo apunta para repetirlo al final.
+#
+# UN AVISO ES ALGO QUE QUEDA PENDIENTE Y NO PARA EL GUION: una comprobacion que
+# no ha podido hacerse, una pieza que falta y que no le toca poner al proyecto.
+# Antes se escribia con «informa» y salia a mitad de un recorrido largo de
+# mensajes; el guion terminaba igual anunciando el nodo preparado, y quien
+# leyera solo el final —que es lo que se hace con un guion que acaba sin
+# error— no se enteraba. Apuntarlo es lo que permite repetirlo donde se mira.
+#
+# $1 — la linea principal, que es la que se repite al final.
+# $2… — lineas de detalle, que solo salen aqui.
+advierte() {
+	local linea
+
+	AVISOS_PENDIENTES+=("$1")
+	printf '  · AVISO: %s\n' "$1" >&"$SALIDA_DE_LOS_AVISOS"
+	shift
+	for linea in "$@"; do
+		printf '           %s\n' "$linea" >&"$SALIDA_DE_LOS_AVISOS"
+	done
+}
+
+# Repite los avisos de esta ejecucion, si los hay.
+#
+# VA JUSTO ANTES DEL MENSAJE FINAL, y es la razon de que los avisos se apunten.
+#
+# Devuelve:
+#   0 si no hubo ningun aviso; 1 si los hubo, para que quien llama ajuste lo
+#   que anuncia.
+repite_los_avisos() {
+	local aviso
+
+	(( ${#AVISOS_PENDIENTES[@]} == 0 )) && return 0
+
+	printf '\n  Quedan %s avisos pendientes:\n' "${#AVISOS_PENDIENTES[@]}" >&"$SALIDA_DE_LOS_AVISOS"
+	for aviso in "${AVISOS_PENDIENTES[@]}"; do
+		printf '    - %s\n' "$aviso" >&"$SALIDA_DE_LOS_AVISOS"
+	done
+	return 1
 }
 
 # Escribe un mensaje de error y aborta.
